@@ -10,4 +10,4 @@ Live: https://timothyhadfield.github.io/backgammon/
 - Four computer levels, measured against each other in whole games (`tests/arena.mjs`, numbers in Settings and
   in `docs/ai-strength.md`).
 
-Plain HTML, CSS and JavaScript, no build step. Tests: `node --test tests/` and `node tools/mutants.js`.
+Plain HTML, CSS and JavaScript, no build step. Tests: `node --test tests/rules.test.js tests/odds.test.js tests/ai.test.js` and `node tools/mutants.js`.
