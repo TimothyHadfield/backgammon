@@ -29,3 +29,7 @@
   broken copy; rewritten until it failed it.
 - Checks: 53 node tests, 15/15 mutants, 12 + 9 broken copies caught by the new tests, challenge check all ok (whole
   game by clicks to the end card), pwa check 18/18, screenshots at 393 and 1440. Not verified list is in progress.md.
+- Live run (21:30, v4 = `d0a5a3c`, `version.json` says 4): `node tests/challenge-ui.mjs https://timothyhadfield.github.io/backgammon/`
+  all ok at 393 and 1280, one whole game vs Beginner won by clicks and recorded once; live screenshots of the first screen,
+  a game in progress, the Table tab and the stats panel looked at, at 393x659 and 1440x900. The pwa check was run on the
+  local build only.
