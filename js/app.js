@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const R = window.BgRules, O = window.BgOdds, AI = window.BgAI, L = window.BgLevels;
-  const VERSION = 1;
+  const VERSION = 2;
   const KEY = 'backgammon:v1';
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
