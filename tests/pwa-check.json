@@ -1,0 +1,10 @@
+{
+  "repo": "backgammon",
+  "ready": "!!(window.__bg && document.querySelector('#v-play [data-act=start], #v-play svg.board'))",
+  "play": [
+    "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), B = window.__bg, S = B.S, q = s => document.querySelector(s), ck = e => e && e.dispatchEvent(new MouseEvent('click', { bubbles: true })); const hb = key => [...document.querySelectorAll('svg.board [data-k]')].find(e => e.dataset.k === key); const k = p => p === 25 ? 'bar' : p === 0 ? 'off' : String(p); S.set.anim = false; if (!S.g) ck(q('[data-act=start]')); for (let i = 0; i < 100; i++) { const st = S.g.st; if (st.turn === 0 && (st.phase === 'roll' || st.phase === 'move')) break; await w(100); } window.__n = S.g.n; if (S.g.st.phase === 'roll') ck(q('[data-act=roll]')); for (let i = 0; i < 6 && S.T && S.T.steps.length < S.T.need; i++) { const s = B.stepsNow()[0]; if (S.sel !== s.from) ck(hb(k(s.from))); ck(hb(k(s.to))); } ck(q('[data-act=done]')); })()"
+  ],
+  "played": "(() => { const g = window.__bg.S.g; return !!g && g.n >= window.__n + 2 && g.st.turn === 0 && g.st.phase === 'roll'; })()",
+  "safe": "document.querySelector('#tabs [data-tab=settings]').click()",
+  "debug": "JSON.stringify((() => { const g = window.__bg.S.g; return g ? { n: g.n, before: window.__n, turn: g.st.turn, phase: g.st.phase } : null; })())"
+}

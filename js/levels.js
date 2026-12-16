@@ -32,5 +32,16 @@
   /* Hard (1-ply) against the 2-ply search, seeds 1 and 2 added up: 500 games, Hard won 238 = 47.6%
      (interval 43.2% to 52.0%), 2-ply +0.054 points per game. Not a proven difference, so not a level. */
   const EXPERIMENTAL = { '4v5': { games: 500, w: 238, l: 262, score: 0.476, ci: 0.044, ppg: 0.054 } };
-  return { LEVELS, byId, MEASURED, EXPERIMENTAL };
+  /* The doubling cube (js/cube.js), measured with tests/cube-arena.mjs: money games, the same checker play on
+     both sides, the same dice played twice with the sides swapped, seed 1. ppg = net points per game for the
+     side using the cube judgement, lo..hi its 95% interval. vsNone: against the same computer that never
+     doubles and takes everything (the no-cube baseline). vsTaker: against one that doubles the same way but
+     takes everything (so only the take / drop decision differs). */
+  const CUBE = {
+    date: '2026-12-15',
+    vsNone: { level: 3, games: 4000, ppg: 0.335, lo: 0.320, hi: 0.350 },
+    vsNoneHard: { level: 4, games: 300, ppg: 0.313, lo: 0.247, hi: 0.379 },
+    vsTaker: { level: 3, games: 4000, ppg: 0.127, lo: 0.092, hi: 0.161 },
+  };
+  return { LEVELS, byId, MEASURED, EXPERIMENTAL, CUBE };
 });
