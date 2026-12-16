@@ -11,3 +11,21 @@
   My first odds fixtures had the hitter on the wrong side of the blot (a side's hitter comes from the lower-numbered points
   in the victim's numbering); fixed the fixtures, the code was right.
 - Cut: cube/match on the page, study tab, real-table helper, `_profile` / `_pwa` / `_fx` / `_online` kits. See progress.md.
+
+## 2026-12-15 (evening) — kits, match + cube, table helper, Study (builder, "kits" wave)
+- Brief: wire `_profile` / `_pwa` / `_fx` like Checkers and Yacht; match play with Crawford and the cube (off by default)
+  with a measured cube judgement; real-table helper (Tim: "score calculators for in-person games of various sorts that
+  just help and aren't used as the game themselves"); Study tab; check the sources; online rooms only if time remained.
+- Shipped v3 (`f416653`): all of the above except online rooms. v4: sources corrected in `docs/ai-strength.md` (§3) and
+  the `odds.js` header, new §7 on the cube, laptop board size on the Table and Study tabs, handoff files.
+- A forked helper wrote `js/cube.js`, `tests/cube.test.js`, `tests/cube-arena.mjs`. It found the brief's single take line
+  (−0.55) lost 0.081 pts/game to an always-taker and split it (−0.55 race, −0.95 contact). It ran about 35 minutes, so the
+  60-minute budget was overrun (start 20:14, v3 pushed 21:05) and online rooms were cut.
+- Sources agent (opened every source): Kleinman and the Keith count confirmed; Tesauro's paper is CACM March 1995 and
+  pubeval is his 1993 newsgroup post, not the paper; "about 10^20 positions" is "over 10^20 states" in the source;
+  54,264 is not in the GNU Backgammon manual (it is C(21,6), from the developer list). Corrected in the doc.
+- Found on the way: `git hash-object` reports kit copies as different because of line-ending filters; byte compare
+  says identical (`.gitattributes` now marks them `-text`). One helper test (second Crawford game) passed against a
+  broken copy; rewritten until it failed it.
+- Checks: 53 node tests, 15/15 mutants, 12 + 9 broken copies caught by the new tests, challenge check all ok (whole
+  game by clicks to the end card), pwa check 18/18, screenshots at 393 and 1440. Not verified list is in progress.md.

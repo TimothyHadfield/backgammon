@@ -2,67 +2,102 @@
 
 ## START HERE
 - **Live:** https://timothyhadfield.github.io/backgammon/ · repo `TimothyHadfield/backgammon` · Pages from `main` root (legacy build, no workflow).
-- **State (2026-12-15, v2):** first build by one builder in the "new game sites" wave. Steps 1–3 of the brief are live;
-  steps 4–7 are not on the page (list below). Version stamp: Settings, bottom line ("Backgammon Lab v2").
+- **State (2026-12-15, v4):** second builder pass ("kits" wave). Everything in "What is built" is live. Version stamp:
+  Settings, bottom line ("Backgammon Lab v4"), and `version.json`. v3 = commit `f416653` (the features), v4 = the commit
+  after it (sources corrected in the docs, laptop board size on the Table and Study tabs, these notes).
 - Tim's words and the prior art: `direction.md`. Project rules: `CLAUDE.md`. Rules and their tests: `docs/rules-check.md`.
-  Computers: `docs/ai-strength.md`.
+  Computers and the cube: `docs/ai-strength.md` (§3 sources, §7 doubling cube).
 
 ## What is built
-- **Rules** (`js/rules.js`): movement, hitting, the bar, bearing off, both dice / the larger die, doubles, gammon and
-  backgammon, opening roll; also the doubling cube, match score and the Crawford rule (in the rules and tested, **not on the page**).
+- **Rules** (`js/rules.js`, unchanged in v3/v4): movement, hitting, the bar, bearing off, both dice / the larger die, doubles,
+  gammon and backgammon, opening roll, doubling cube, match score, Crawford rule.
 - **Play screen** (`js/app.js`, board in SVG): vs computer or two players on one screen; tap a checker then where it
-  goes (legal targets shown, several dice in one tap), Undo inside the turn, Done / Pass, dice from `crypto.getRandomValues`.
-  Phone: board full width, players above and below, odds line, actions. Laptop (900 px+): board left, Live odds table and move list right.
-- **Live odds** (`js/odds.js`, switch in Settings): pip counts and lead; a red number on each of your blots = how many of
-  the 36 rolls can hit it (counted by playing all 21 rolls through the rules); chance to enter from the bar; in a pure race
-  the win chance by **Kleinman's formula** (an estimate, source in the file header; measured against 2,000 played-out races each:
-  46.1% vs 47.0% and 74.6% vs 76.5%).
-- **Hint**: the three best plays for the roll by Hard's judgement, each with a short reason and win chance; tap to put it on the board.
-- **After each of your moves** vs the computer: equity lost against Hard's best (laptop odds table), and the end card
-  lists your three biggest misses of the game. This is the only "study" piece so far.
-- **Computers** (`js/ai.js`, `js/levels.js`): Beginner, Easy, Medium (hand-built evaluation), Hard (1-ply). Measured in
-  `tests/arena.mjs`, whole games, paired dice: Easy beats Beginner 88.4% (4,000 games, +1.35 pts/game); Medium beats Easy
-  77.7% (4,000, +0.78); Medium beats Beginner 95.1% (2,000); **Hard beats Medium 57.2% ±4.0 (600, +0.16)**.
-  A 2-ply search exists in `ai.js` (id 5) but beat Hard only 52.4% of 500 games (interval includes 50%), so it is **not** offered as a level.
+  goes, Undo inside the turn, Done / Pass, dice from `crypto.getRandomValues`. Phone: board full width. Laptop (900 px+):
+  board left, Live odds table and move list right.
+- **Match play and the cube (v3):** first screen has "Play to" (One game / 3 / 5 / 7 points) and a "Doubling cube" switch
+  (off by default) with a "?". The cube is drawn on the board, Double / Take / Drop buttons, Crawford game marked with a
+  chip, match score chips on the player rows, "Next game" on the end card until the match is over.
+- **Cube judgement** (`js/cube.js`, one judgement shared by every level): doubles at 0.68 (first) / 0.72 (redouble) of
+  Hard's equity, not when too good (1.0) or within 0.12 of a dead cube; takes down to −0.55 in a race and −0.95 with
+  contact. Measured in `tests/cube-arena.mjs` (money games, paired dice, seed 1): cube vs no-cube **+0.335 pts/game**
+  (4,000 games, 0.320–0.350) at Medium and **+0.313** (300 games, 0.247–0.379) at Hard; vs an always-taker +0.127 (4,000).
+  The first take rule (−0.55 everywhere) lost 0.081 a game to an always-taker, which is why the take line is split.
+- **Live odds** (`js/odds.js`): pips and lead, red number on each blot = rolls of 36 that hit it, entry chance, race chance by
+  Kleinman's formula. **Hint**: three best plays by Hard's judgement.
+- **Real-table helper (v3, "Table" tab, also a button on the first screen):** Position (tap Light / Dark / Erase onto any
+  point or the bar, Start / Clear, who is on roll; shows both pip counts, the lead, race estimate, each blot's hit chance
+  out of 36, checkers off) and Score keeper (two names, match to N, cube value, tap who won and how; marks the Crawford
+  game; one-step undo of the last game). Pure logic in `js/helper.js`. Saved in `backgammon:v1` under `tb`.
+- **Study tab (v3):** after a game vs the computer, every move of yours with a choice, worst first, with the position
+  before, your move and Hard's move on a board. The end card has "Study this game".
+- **Game log + challenge games (v3, `_profile` kit copied unchanged):** game name `backgammon`; begin / recordResult /
+  settle wired; challenge switch on the first screen; in a challenge game Hint and Live odds are off, quitting is a loss.
+  A match is one record (points for and against); a single game is one record. "My stats" on the first screen and in Settings.
+- **Installable + offline (v3, `_pwa` kit copied unchanged):** manifest, icons (drawn by `tools/make-icons.mjs`), service
+  worker, the family update prompt (the old plain version toast is gone).
+- **Sounds (v3, `_fx` kit copied unchanged):** dice, checker, hit, win / lose; switches in Settings.
+- **Computers** (`js/ai.js`, `js/levels.js`, unchanged): Beginner, Easy, Medium, Hard. Easy beats Beginner 88.4% (4,000);
+  Medium beats Easy 77.7% (4,000); **Hard beats Medium 57.2% ±4.0 (600)**. 2-ply (id 5) is not offered (52.4% of 500).
 
 ## How it was verified (2026-12-15)
-- `node --test tests/rules.test.js tests/odds.test.js tests/ai.test.js`: 17 + 7 + 8 pass.
-- `node tools/mutants.js`: 15 of 15 broken copies of rules.js / odds.js make a test fail (that is how each rules and odds test was seen failing).
-- Live page, Safari's engine at 393x659 and at laptop size 1440x900 via phone-view with `tests/drive.js` (real clicks: pick up,
-  targets, Hint, Done, 6 turns; a forced bear-off to the end card with "Gammon · 2 points"): no errors, no page scroll, no sideways overflow.
+- `node --test tests/rules.test.js tests/odds.test.js tests/ai.test.js tests/cube.test.js tests/helper.test.js`:
+  **53 pass** (17 + 7 + 8 + 13 + 8), on the v4 tree.
+- `node tools/mutants.js`: 15 of 15 broken copies of rules.js / odds.js caught (v4 tree).
+- New tests seen failing first: cube tests against 12 broken copies of cube.js (`BG_CUBE=<path>`), helper tests against
+  9 broken copies of helper.js (`BG_HELPER=<path>`); each broken copy fails at least one test.
+- `node tests/challenge-ui.mjs <url> <shots dir>` (drives the kit's `tools/challenge-check.mjs`; Safari's engine at 393
+  and Chromium at 1280): all checks ok on the local v3 build, including one whole game vs Beginner played to the end
+  card by real clicks and recorded once. See chat.md for the live run.
+- `node tools/pwa-check.mjs` (local, Safari's engine): 18 of 18 (offline play, update pill, safe-point reload).
+- Screenshots looked at, 393x659 and 1440x900: first screen, game in progress, cube game, Table (Position and Score
+  keeper), Study, Settings, stats panel. No sideways overflow, no page scroll on the play screens.
+- Sources: each one in `docs/ai-strength.md` §3 was opened and read on 2026-12-15; three statements were corrected there.
 
 ## NOT verified
-- A real iPhone (notch, Safari toolbar, real fingers). Only Safari's engine at iPhone size.
-- A whole game played to the end by hand in the browser (the arena plays whole games through the same rules; the page was driven for 6–9 turns plus a forced ending).
-- Two-players mode beyond 6 turns (3 a side, driven on the live page at 393 px: both sides could pick up, move and finish).
-- Hard's real strength: no reference program here (GNU Backgammon, pubeval), so "Hard" is only "the best of ours".
-- Speed of Hard on a real phone (14 ms a move on the laptop).
-- Sources are named from memory in the docs, not re-opened.
+- A real iPhone (notch, Safari toolbar, real fingers); the installed home-screen app; sounds by ear.
+- Cube in **match** play in the arena (only money games were measured); the cube at Beginner and Easy (measured at
+  Medium and Hard only).
+- A whole match to N points played through on the page; the Take / Drop buttons when the **computer** doubles, and the
+  cube flow in two-player mode, were not driven by clicks (the rules behind them are tested).
+- Hard's real strength: still no reference program (GNU Backgammon, pubeval).
+- `docs/rules-check.md` still names its sources from memory (only ai-strength.md and the "?" texts were re-opened).
+- `ai.js` has a comment calling its wastage "the Keith count"; it uses Keith's 1/2/3-point additions and gap rule but
+  not his one-seventh step (stated in the doc; the comment was left so `ai.js` needs no re-measure).
 
-## Not built (cut for time, in the order to build next)
-1. Doubling cube option, match to N points, Crawford on the page (rules are done and tested; the computer has no cube judgement yet).
-2. Study tab (a move-by-move review; today only the end card's three biggest misses).
-3. Real-table helper: set up a position, get pips and shot counts (the odds code takes any position already).
-4. Game log + challenge games (`_profile` kit), installable app + offline (`_pwa` kit), sounds (`_fx`), online rooms (`_online`). None of the shared kits is wired in.
-5. Stronger top level: small trained network on GitHub Actions, checked against pubeval; exact bear-off table (see `docs/ai-strength.md` §6).
+## Not built (in the order to build next)
+1. Online friend rooms (`_online` kit). Cut for time.
+2. Stronger top level: small trained network, checked against pubeval; exact bear-off table (`docs/ai-strength.md` §6).
+3. Match-aware cube (match equity table); today the match only changes the cube at dead-cube scores and Crawford.
 
 ## Decisions waiting for Tim (defaults are what is live)
 1. Name: "Backgammon Lab" (like Checkers Lab). OK?
-2. You play the light checkers from the bottom, home board bottom right, and press Roll each turn. Keep, or roll automatically?
-3. Top level is called "Hard" (there is no "Expert" because the deeper search did not measure stronger). Keep four levels until a stronger one is proven?
-4. Board look: walnut frame, tan surface, brown and cream points (drawn to match Checkers). Keep?
-5. Update check is a plain version file (toast "New version ready"); the home-screen app kit is not wired yet. Add it next?
+2. You play the light checkers from the bottom and press Roll each turn. Keep, or roll automatically?
+3. Top level is called "Hard" (no "Expert": the deeper search did not measure stronger). Keep four levels?
+4. Board look: walnut frame, tan surface, brown and cream points. Keep?
+5. Two new tabs are called **Table** (real-table helper) and **Study**. Keep the names?
+6. "Play to" offers One game / 3 / 5 / 7 points. Other lengths wanted?
+7. Challenge games turn off Hint and Live odds but keep Undo inside your own turn. OK?
+8. Every level uses the same cube judgement (the levels differ in checker play only). OK, or weaker cube for Beginner / Easy?
+9. Level ratings in the stats (630 / 985 / 1200 / 1250) come from the measured results with Medium set to 1200. OK?
+10. Awards: First game, First win, Gammon, Match winner, Beat Hard. Change the list or wording?
+11. The computer moves faster when Animations are off. Keep?
 
 ## Standing instructions
 - Match the look of the other game sites (Checkers is the reference). Shared kits are copied in unchanged, never edited here.
-- Only measured numbers go on the page. Re-measure after any change to `js/ai.js`.
+- Only measured numbers go on the page. Re-measure after any change to `js/ai.js` or `js/cube.js`.
 
 ## Traps
-- Never roll dice inside `rules.js` / `ai.js`.
-- `node --test tests/` would also pick up `arena.mjs` and `drive.js`: name the three test files.
-- `tests/drive.js` is a browser script (loaded by phone-view's `--eval`), not a node test. The page exposes `window.__bg` for it.
-- Bump `VERSION` in `js/app.js`, `version.json` and the `?v=` on the script tag together, or the update toast never shows.
+- Never roll dice inside `rules.js` / `ai.js` / `cube.js`.
+- `node --test tests/` would also pick up the arenas and browser scripts: name the five test files.
+- `tests/drive.js` is a browser script (phone-view `--eval`); `tests/challenge-ui.mjs` needs a served page and a browser slot.
+- Bump together: `VERSION` in `js/app.js`, `version.json`, every `?v=` in `index.html`, and `data-version` on the pwa
+  script tag. The service worker cache name comes from `data-version`.
+- Kit files (`js/profile.js`, `css/profile.css`, `js/pwa.js`, `sw.js`, `js/fx.js`, `tools/challenge-check.mjs`,
+  `tools/pwa-check.mjs`, `tools/make-icons.mjs`) must stay byte-identical to the kits; `.gitattributes` marks them
+  `-text` so git never rewrites line endings. Compare with `Get-FileHash`, not `git hash-object`.
 - A point number means "that side's own point"; side 1's point i is drawn at side 0's 25 − i.
+- Saved state key is `backgammon:v1`; new fields were added, none renamed. Keep changes additive.
 
 ## Rejected
 - "Expert" = 2-ply on the hand-built evaluation: measured, not stronger than Hard (500 games). Don't offer it until a better evaluation exists.
+- One take line of −0.55 for every position: measured −0.081 ±0.052 pts/game against an always-taker.

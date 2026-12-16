@@ -7,11 +7,13 @@ over dice with a well-built evaluation").
 - Backgammon is a game of chance with full information, so a perfect player does not always win: it **never gives
   away equity** (expected points). Strength is measured as *equity lost per move* against a reference that is
   close to perfect, not as a win rate against a fixed opponent.
-- The game is **not solved** and will not be (about 10^20 positions). The references people use are neural-network
+- The game is **not solved** and will not be ("the enormous number of possible states (estimated at over 10 to
+  the power of 20)", Tesauro 1995). The references people use are neural-network
   programs: GNU Backgammon at 2-ply or higher and eXtreme Gammon with rollouts. Their mistakes are far smaller than
   any human's, which is why "error rate against the bot" is the standard yardstick.
 - Only the end of the game is exactly solvable: bear-off positions (all 15 checkers home) by databases
-  (one-sided: 54,264 positions per side; two-sided for the last few checkers).
+  (one-sided, 15 checkers on the six home points: C(21,6) = 54,264 positions per side; two-sided for the last
+  few checkers).
 - **We do not have GNU Backgammon or eXtreme Gammon here**, so nothing on this page is an error rate against a
   reference. What is measured is each level against the level below it, in whole games.
 
@@ -20,8 +22,10 @@ Everything is in `js/ai.js` (no network, no tables to download, about 15 KB).
 
 **Evaluation (hand-built), from the side that has just moved; the other side is about to roll.**
 - A finished game: the exact result (1, 2 for a gammon, 3 for a backgammon).
-- **Race** (no contact left, `eval0` → `raceEval`): each side's pip count with the Keith-count wastage (extra
-  checkers on the 1, 2 and 3 points, gaps on the 4, 5 and 6 points), never less than 3.5 pips per checker left,
+- **Race** (no contact left, `eval0` → `raceEval`): each side's pip count with the Keith count's additions (2 pips
+  for each checker beyond one on the 1-point, 1 for each beyond one on the 2-point, 1 for each beyond three on the
+  3-point, 1 for each empty point among the 4, 5 and 6; Keith's last step, a seventh added to the roller's
+  count, is **not** used: Kleinman's formula already accounts for who rolls), never less than 3.5 pips per checker left,
   put into **Kleinman's formula** for the roller: P = Φ((D + 4) / √(2(S − 4))), D = the roller's pip lead,
   S = both counts added. Gammon chances in a race from the rolls each side still needs (to finish / to get the
   first checker off).
@@ -56,15 +60,39 @@ Easy = pips and blots · Medium = the full evaluation at 0-ply · Hard = 1-ply. 
 is not a level on the page: see §4.)
 Fair play: the computer is handed the board and its own roll, nothing else; it never rolls dice.
 
-## 3. Sources (by name; links not re-opened in this session)
-- Gerald Tesauro, *Temporal Difference Learning and TD-Gammon*, Communications of the ACM, March 1995
-  (how a network taught itself to expert level by self-play); and his **pubeval**, the small linear evaluator he
-  published as a common benchmark opponent.
-- GNU Backgammon manual (gnu.org/software/gnubg): what a ply is, rollouts, one-sided and two-sided bear-off
-  databases, error rates.
-- Danny Kleinman's race formula (*Vision Laughs at Counting*, 1980), as usually quoted: K = (D + 4)² / (S − 4);
-  the chance above is the same thing written with the normal curve.
-- Tom Keith, *Cube Handling in Noncontact Positions* (bkgm.com, 2004): the Keith count's wastage adjustments.
+## 3. Sources (each opened and read on 2026-12-15; the first build had named them from memory)
+- **Kleinman's race formula.** Danny Kleinman, *Vision Laughs at Counting*, Vol. 1, © 1980; the chapter is on
+  <https://bkgm.com/articles/Kleinman/NormalRaceTakes/index.html>: "we will always subtract 4 from the shaker's
+  pips", S = the two counts added, D = the shaker's lead, and "the standard deviation during the race will then
+  be 4 times the square root of S/8, which is the same as the square root of 2S". With raw counts that is
+  K = (D + 4)² / (S − 4) (bkgm.com glossary, "Kleinman Doubling Formula",
+  <https://www.bkgm.com/gloss/lookup.cgi?kleinman>) and a win chance for the side on roll of
+  Φ((D + 4) / √(2(S − 4))). Kleinman himself gives a table, not Φ; the Φ form is written out in Ross, Benjamin
+  and Munson, *Estimating Winning Probabilities in Backgammon Races*
+  (<https://math.hmc.edu/wp-content/uploads/sites/5/2019/06/Estimating-Winning-Probabilities-in-Backgammon-Races.pdf>).
+  **Correction:** the glossary entry words D as "the player's pip count minus the opponent's"; Kleinman's chapter
+  and our code use the roller's *lead* (opponent's count minus the roller's), which is what the Φ form needs.
+- **Keith count.** Tom Keith, *Cube Handling in Noncontact Positions*, June 2004,
+  <https://bkgm.com/articles/CubeHandlingInRaces/>: "add 2 pips for each checker more than 1 on the one point;
+  add 1 pip for each checker more than 1 on the two point; add 1 pip for each checker more than 3 on the three
+  point; add 1 pip for each empty space on points four, five, and six", then "increase the count of the player
+  on roll by one-seventh". **Correction:** the first build's text said "extra checkers on the 1, 2 and 3 points";
+  the code was already right (beyond 1, 1 and 3). We use the four additions only, not the one-seventh step and
+  not Keith's double / take lines.
+- **TD-Gammon.** Gerald Tesauro, *Temporal Difference Learning and TD-Gammon*, Communications of the ACM,
+  March 1995, Vol. 38, No. 3, pp. 58–68 (<https://www.bkgm.com/articles/tesauro/tdl.html>; pages from the DOI
+  record 10.1145/203330.203343). **pubeval** is not in that paper: Tesauro posted it to rec.games.backgammon on
+  11 February 1993, "FTPable benchmark evaluation function" (<https://www.bkgm.com/rgb/rgb.cgi?view+610>):
+  "a simple linear function of the raw board information". It picks moves only; it has no cube judgement.
+- **GNU Backgammon manual.** Plies: "GNU Backgammon zero ply is the same as Snowie 1 ply"
+  (<https://www.gnu.org/software/gnubg/manual/html_node/The-depth-to-search-and-plies.html>). Bear-off: the
+  manual says "1-sided bearoff database for 15 checkers on the first 6 points" and gives no count; the 54,264
+  is C(21,6), also stated on the gnubg developer list in 2002
+  (<https://lists.libreplanet.org/archive/html/bug-gnubg/2002-10/msg00057.html>). **Correction:** the count is
+  not from the manual, as the first build implied.
+- **Take points.** Rick Janowski, *Take-Points in Money Games*
+  (<https://www.bkgm.com/articles/Janowski/cubeformulae.pdf>): 25% with a cube that can never be turned again,
+  20% with a perfectly live one, 21.4% for his "normal" case; Kleinman's race table puts the race take at 22%.
 - The blockade, anchor and stacking terms are our own hand-set numbers, not taken from a program.
 
 ## 4. Measured results (2026-12-15, laptop busy with other jobs)
@@ -113,7 +141,8 @@ returns a non-play" → bear-off, bar-hit and rank/choose fail; no wastage in ra
   it agreed on 2,993 of 3,000 positions from Medium-level games and over-counted by 1 or 2 rolls in the other 7,
   never under (it ignores the rare case where the "must play both dice" rule takes a hit away). The page's odds
   panel should count shots through the rules, not with this.
-- Cube decisions and match play: the evaluation is cubeless (money game without the cube).
+- The checker play is cubeless: no level changes its moves because of the cube or the match score (§7 covers
+  the double / take decisions only).
 - Speed on a real phone.
 
 ## 6. Next step toward a genuinely strong computer
@@ -126,3 +155,42 @@ returns a non-play" → bear-off, bar-hit and rank/choose fail; no wastage in ra
 3. **Exact bear-off**: a one-sided database built on the device (54,264 positions) for the end of the race, both
    for the computer and for the page's race odds.
 4. Cube and match play: take/drop/double from the network's equity plus match-equity tables.
+
+## 7. The doubling cube (added 2026-12-15, `js/cube.js`)
+**How it decides (every level uses the same judgement).** Before rolling it averages its best play over the 21
+rolls with Medium's evaluation (`BgCube.outlook`), which gives a cubeless win chance and expected points.
+- **Double** at a win chance of 68% or more (72% to redouble, because that gives the cube away), unless the
+  position is "too good": the other side would drop and the expected points are above 1.0, so it plays on for
+  the gammon.
+- **Take** when its expected points are no worse than −0.55 in a pure race, −0.95 while the sides still touch.
+  −0.55 is the 25% take point of a cube that is never turned again (−0.5) moved a little for owning the cube
+  (Janowski's 21.4%, Kleinman's 22% in races; §3). The contact line is **not from a source**: it was set by
+  measurement, because the hand-built evaluation overrates the leader in contact positions. With −0.55
+  everywhere the computer dropped 2,238 of 2,695 doubles and lost 0.081 ±0.052 points a game to a copy that
+  takes everything (4,000 games); −0.75 everywhere gave +0.046 ±0.089 and −0.95 everywhere +0.118 ±0.046
+  (2,000 games each). Only those three values were tried.
+- **Match play:** no match-equity table. It knows three things: never double when the cube already covers the
+  points it needs; double at the first chance when the opponent is one point from the match after the
+  Crawford game; always take when dropping would lose the match. Everything else uses the money-game lines.
+
+**Measured** (`node tests/cube-arena.mjs <A> <B> <games> [seed] [level]`): money games, the same checker level
+on both sides, every set of dice played twice with the sides swapped, seed 1. The cubeless result of the same
+games is exactly 0.000 in every run, so the difference is the cube alone. A's net points per game, 95% interval:
+
+| A vs B | Level | Games | A's net points per game | A's doubles: taken / dropped |
+|---|---|---|---|---|
+| cube vs **none** (never doubles, takes everything: the no-cube baseline) | Medium | 4,000 | **+0.335** (0.320 to 0.350) | 2,726: 2,726 / 0 |
+| cube vs none | Hard | 300 | **+0.313** (0.247 to 0.379) | 217: 217 / 0 |
+| cube vs drop (never doubles, drops everything) | Medium | 2,000 | +0.361 (0.327 to 0.396) | 1,374: 0 / 1,374 |
+| cube vs taker (doubles the same way, takes everything) | Medium | 4,000 | **+0.127** (0.092 to 0.161) | 2,780: 2,780 / 0 |
+| cube vs dropper (doubles the same way, drops everything) | Medium | 2,000 | +0.227 (0.160 to 0.294) | 1,349: 0 / 1,349 |
+| cube vs naive (doubles above 50%, takes everything) | Medium | 2,000 | +1.202 (0.910 to 1.494) | 1,577: 1,577 / 0 |
+
+The "none" and "drop" rows were run before the take line was split in two; the computer never faces a double
+in them, so they still hold. Tests: `node --test tests/cube.test.js` (13), each seen failing against one of 12
+broken copies of `cube.js` (always double, never double, always take, never take, sign flipped, rules ignored,
+no dead-cube check, no "too good", no post-Crawford double, no match take, one doubling line, one take line).
+
+**Not measured:** match play in the arena (unit tests only); the cube at Beginner and Easy checker play; any
+comparison with a reference program (the lines are tuned against our own evaluation, so they inherit its blind
+spots); whether −0.95 is the best contact line.

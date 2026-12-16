@@ -4,9 +4,11 @@
      (all 21 different rolls are played out through BgRules.legalPlays; a non-double counts twice).
    - entry: how many of the 36 outcomes bring at least one checker in from the bar.
    - race: only when the sides can no longer touch. Kleinman's formula (Danny Kleinman, "Vision Laughs at
-     Counting", 1980; described on bkgm.com under "Kleinman count"): with D = the other side's pips minus the
-     roller's and S = both pip counts added, P(roller wins) = Phi((D + 4) / sqrt(2 (S - 4))). An estimate, not exact:
-     tests/odds.test.js measures it against played-out races. */
+     Counting", Vol. 1, 1980: bkgm.com/articles/Kleinman/NormalRaceTakes/ ; bkgm.com glossary "Kleinman Doubling
+     Formula"): with D = the other side's pips minus the roller's (the roller's lead) and S = both pip counts
+     added, P(roller wins) = Phi((D + 4) / sqrt(2 (S - 4))). Kleinman gives a table; the Phi form is written out
+     in Ross, Benjamin and Munson, "Estimating Winning Probabilities in Backgammon Races". An estimate, not
+     exact: tests/odds.test.js measures it against played-out races. Sources read 2026-12-15: docs/ai-strength.md. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./rules.js'));
   else root.BgOdds = factory(root.BgRules);
