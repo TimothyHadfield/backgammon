@@ -2,6 +2,7 @@
 
 ## START HERE
 - **Live:** https://timothyhadfield.github.io/backgammon/ · repo `TimothyHadfield/backgammon` · Pages from `main` root (legacy build, no workflow).
+- **2026-12-30, v7:** profile kit 2.4.0, files swapped only (games between friends aren't wired here, so that part stays off).
 - **2026-12-30, v6 (new-user test):** a message (`toast`) never lies on the buttons: when it would, it sits just above
   `.acts` (laptop: it covered Roll). The phone's Back closes the rules, the menu and My stats (profile kit 2.3.0,
   `Profile.backStep` in `sheet`/`closeSheet`). Test: `node tests/back-ui.mjs` (WebKit phone + Chrome laptop).
