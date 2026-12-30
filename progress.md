@@ -33,6 +33,7 @@
 - **Game log + challenge games (v3, `_profile` kit copied unchanged):** game name `backgammon`; begin / recordResult /
   settle wired; challenge switch on the first screen; in a challenge game Hint and Live odds are off, quitting is a loss.
   A match is one record (points for and against); a single game is one record. "My stats" on the first screen and in Settings.
+- **2026-12-30: game-pwa kit 1.5.0** (build 5): the "New version" check no longer fires on a deploy that didn't happen. A newer server date is only a hint now; the live files must really differ (`js/pwa.js`, `sw.js`, `tools/pwa-check.mjs` copied unchanged).
 - **Installable + offline (v3, `_pwa` kit copied unchanged):** manifest, icons (drawn by `tools/make-icons.mjs`), service
   worker, the family update prompt (the old plain version toast is gone).
 - **Sounds (v3, `_fx` kit copied unchanged):** dice, checker, hit, win / lose; switches in Settings.
