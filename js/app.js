@@ -6,7 +6,7 @@
   'use strict';
   const R = window.BgRules, O = window.BgOdds, AI = window.BgAI, L = window.BgLevels, C = window.BgCube, HP = window.BgHelper;
   const P = window.Profile || null, FX = window.FX || null;
-  const VERSION = 9;
+  const VERSION = 10;
   const KEY = 'backgammon:v1';
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -459,7 +459,7 @@
     const off = pos.p[side][0], m = st.match;
     const extra = (side === 1 && isChal() ? P.markHTML('g') : '') + (side === 1 && m.crawford ? '<span class="chipx">Crawford</span>' : '') +
       (m.to ? `<span class="msc">${m.score[side]}<small>/${m.to}</small></span>` : '');
-    return `<div class="pl${on ? ' turn' : ''}"><svg class="disc" viewBox="0 0 100 100"><use href="${side === 0 ? '#pL' : '#pD'}"/></svg><span class="nm">${esc(nm)}</span><span class="sub">${esc(sub)}${off ? (sub ? ' · ' : '') + off + ' off' : ''}</span>${extra}<span class="pip"><small>pips</small>${R.pips(pos, side)}</span></div>`;
+    return `<div class="pl${on ? ' turn' : ''}">${side === 1 ? '<a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a>' : ''}<svg class="disc" viewBox="0 0 100 100"><use href="${side === 0 ? '#pL' : '#pD'}"/></svg><span class="nm">${esc(nm)}</span><span class="sub">${esc(sub)}${off ? (sub ? ' · ' : '') + off + ' off' : ''}</span>${extra}<span class="pip"><small>pips</small>${R.pips(pos, side)}</span></div>`;
   }
   const midMatch = st => st.phase === 'over' && st.match.to > 0 && st.result.match == null;
   function endHTML() {
@@ -508,7 +508,7 @@
   const meBtn = () => `<button class="btn small ghost pf-open" data-me>${P ? P.avatarSVG(P.avatar, 22) : ''}<span>My stats</span></button>`;
   function setupHTML() {
     const s = S.setup, comp = s.mode === 'computer';
-    return `<div class="setup"><div class="hero"><img src="icon.svg" alt=""><div class="grow"><h1>Backgammon Lab</h1><p>Measured computers and the real odds while you play.</p></div><button class="q" data-help="rules" aria-label="How to play">?</button></div>
+    return `<div class="setup"><div class="hero"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="grow"><h1>Backgammon Lab</h1><p>Measured computers and the real odds while you play.</p></div><button class="q" data-help="rules" aria-label="How to play">?</button></div>
       <div class="panel"><span class="label">Play against</span><div class="seg"><button data-mode="computer" aria-pressed="${comp}">Computer</button><button data-mode="two" aria-pressed="${s.mode === 'two'}">Two players<small>same screen</small></button></div>
       ${comp ? `<span class="label">Level</span><div class="seg">${L.LEVELS.map(l => `<button data-level="${l.id}" aria-pressed="${s.level === l.id}">${esc(l.name)}</button>`).join('')}</div><div class="small muted">${esc(L.byId(s.level).note)}. ${esc(measuredLine(s.level))}</div>` : ''}
       <span class="label">Play to</span><div class="seg sm">${[[0, 'One game'], [3, '3 points'], [5, '5 points'], [7, '7 points']].map(x => `<button data-to="${x[0]}" aria-pressed="${(s.to || 0) === x[0]}">${x[1]}</button>`).join('')}</div>
