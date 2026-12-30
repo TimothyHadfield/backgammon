@@ -6,7 +6,7 @@
   'use strict';
   const R = window.BgRules, O = window.BgOdds, AI = window.BgAI, L = window.BgLevels, C = window.BgCube, HP = window.BgHelper;
   const P = window.Profile || null, FX = window.FX || null;
-  const VERSION = 5;
+  const VERSION = 6;
   const KEY = 'backgammon:v1';
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -671,9 +671,12 @@
     const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
     d.addEventListener('click', () => { d.remove(); if (onTap) onTap(); });
     document.body.appendChild(d);
-    // never over the buttons under the board (laptop): sit just above them
-    const acts = $('#v-play.on .acts') || $('.acts'), a = acts && acts.offsetParent && acts.getBoundingClientRect(), h = d.offsetHeight;
-    if (a && window.innerHeight - parseFloat(getComputedStyle(d).bottom) > a.top && window.innerHeight - parseFloat(getComputedStyle(d).bottom) - h < a.bottom) d.style.bottom = window.innerHeight - a.top + 6 + 'px';
+    // never over the buttons under the board (laptop): sit just above them, once the page the message is about is drawn
+    requestAnimationFrame(() => {
+      const acts = $('#v-play.on .acts') || $('.acts'), a = acts && acts.offsetParent && acts.getBoundingClientRect(), h = d.offsetHeight;
+      const low = window.innerHeight - parseFloat(getComputedStyle(d).bottom);
+      if (a && low > a.top && low - h < a.bottom) d.style.bottom = window.innerHeight - a.top + 6 + 'px';
+    });
     if (!onTap) setTimeout(() => d.remove(), 3200);
   }
   function showHints() {

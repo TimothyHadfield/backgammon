@@ -1,5 +1,9 @@
 # Backgammon Lab — chat log (one entry per session)
 
+## 2026-12-30 — new-user test fixes, v6 (builder, manager brief)
+- Found by the tester: on the laptop "Opening roll" covered most of the Roll button for 3 seconds; Back with My stats open left the site.
+- Fixed as in `progress.md`; `tests/back-ui.mjs` failed on the old code and passes now.
+
 ## 2026-12-15 — first build (builder, new game sites wave)
 - Brief: new catalog site, Tim's ask "expanding our game catelog"; reference Checkers. Build order 1–7, done gate = steps 1–3 live.
 - Built and live (v2, commit on `main` after this entry): rules + tests + mutation check, SVG board with tap-to-move,

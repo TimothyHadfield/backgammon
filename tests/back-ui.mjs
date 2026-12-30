@@ -12,7 +12,7 @@ await check({
     Rules: { open: p => p.locator('[data-help="rules"]:visible').first().click(), shown: '.sheet', close: '.sheet [data-act="close"]' },
   },
   more: async (p, ok, name, { back }) => {
-    await p.locator('[data-act="start"]').click(); await p.waitForSelector('.toast');
+    await p.locator('[data-act="start"]').click(); await p.waitForSelector('.toast'); await p.waitForTimeout(350);
     // the opening message against every button under the board
     const hit = await p.evaluate(() => { const t = document.querySelector('.toast').getBoundingClientRect(); return { toast: [t.left, t.top, t.right, t.bottom].map(Math.round), top: t.top >= 0, on: [...document.querySelectorAll('.acts button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top; }).map(b => b.textContent.trim()) }; });
     ok('the opening message covers no button', hit.top && !hit.on.length, hit);

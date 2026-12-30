@@ -2,6 +2,9 @@
 
 ## START HERE
 - **Live:** https://timothyhadfield.github.io/backgammon/ · repo `TimothyHadfield/backgammon` · Pages from `main` root (legacy build, no workflow).
+- **2026-12-30, v6 (new-user test):** a message (`toast`) never lies on the buttons: when it would, it sits just above
+  `.acts` (laptop: it covered Roll). The phone's Back closes the rules, the menu and My stats (profile kit 2.3.0,
+  `Profile.backStep` in `sheet`/`closeSheet`). Test: `node tests/back-ui.mjs` (WebKit phone + Chrome laptop).
 - **State (2026-12-15, v4):** second builder pass ("kits" wave). Everything in "What is built" is live. Version stamp:
   Settings, bottom line ("Backgammon Lab v4"), and `version.json`. v3 = commit `f416653` (the features), v4 = the commit
   after it (sources corrected in the docs, laptop board size on the Table and Study tabs, these notes).
