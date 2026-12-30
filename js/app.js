@@ -648,13 +648,15 @@
     <p><b>Scoring.</b> 1 point; a gammon (the loser has taken none off) is 2; a backgammon (the loser also still has a checker on the bar or in your home board) is 3.</p>
     <p><b>Match and cube (both optional).</b> A match is played to 3, 5 or 7 points. With the doubling cube on, the side about to roll may double the stake; the other side takes or drops. The Crawford game, the first after someone gets to one point from the match, has no doubling.</p>
     <p class="muted small">Tap a checker, then where it goes. The dice are rolled with your browser's secure random numbers; the computer sees only the board and its own roll.</p>`;
-  function closeSheet() { const s = $('.sheet-back'); if (s) s.remove(); const p = $('.pop'); if (p) p.remove(); }
+  let sheetDone = null;   // the phone's Back closes the sheet (profile kit's backStep)
+  function closeSheet() { const s = $('.sheet-back'); if (s) s.remove(); const p = $('.pop'); if (p) p.remove(); if (sheetDone) { const d = sheetDone; sheetDone = null; d(); } }
   function sheet(html) {
     closeSheet();
     const d = document.createElement('div');
     d.className = 'sheet-back'; d.innerHTML = `<div class="sheet">${html}</div>`;
     d.addEventListener('click', e => { if (e.target === d) closeSheet(); });
     document.body.appendChild(d);
+    if (P && P.backStep) sheetDone = P.backStep(closeSheet);
   }
   function pop(btn, html) {
     closeSheet();
@@ -669,6 +671,9 @@
     const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
     d.addEventListener('click', () => { d.remove(); if (onTap) onTap(); });
     document.body.appendChild(d);
+    // never over the buttons under the board (laptop): sit just above them
+    const acts = $('#v-play.on .acts') || $('.acts'), a = acts && acts.offsetParent && acts.getBoundingClientRect(), h = d.offsetHeight;
+    if (a && window.innerHeight - parseFloat(getComputedStyle(d).bottom) > a.top && window.innerHeight - parseFloat(getComputedStyle(d).bottom) - h < a.bottom) d.style.bottom = window.innerHeight - a.top + 6 + 'px';
     if (!onTap) setTimeout(() => d.remove(), 3200);
   }
   function showHints() {
