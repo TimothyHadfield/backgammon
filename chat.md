@@ -1,5 +1,7 @@
 # Backgammon Lab — chat log (one entry per session)
 
+## 2027-01-01 — kit rollout, v11 (builder): profile 2.5.2 and fx 1.0.4 swapped in; 53 unit tests pass, page and My stats open without errors at 393 and 1440 (headless).
+
 ## 2026-12-30 — new-user test fixes, v6 (builder, manager brief)
 - Found by the tester: on the laptop "Opening roll" covered most of the Roll button for 3 seconds; Back with My stats open left the site.
 - Fixed as in `progress.md`; `tests/back-ui.mjs` failed on the old code and passes now.
