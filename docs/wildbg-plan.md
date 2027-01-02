@@ -2,16 +2,28 @@
 
 ## NEXT STEP (2027-01-02)
 **State:** the rehearsal (run 53275134942) is read and clean, see "Rehearsal" below. Bar, seed and sizes are fixed in
-`tests/wildbg-run.json`. **The counted run is playing: run 53279399719**, commit `6451f62`, all 8 jobs seen in their Play
-step. Never push to `wildbg-run/counted` again: that would start a second one. Not read yet.
+`tests/wildbg-run.json`. **The counted run (53279399719, commit `6451f62`) is finished and read once: all three matches
+pass**, see "Result". Never push to `wildbg-run/counted` again: that would start a second one.
 
 **Limits (manager, 2027-01-02):** at most 8 jobs at once here, 10 job-hours in total for this experiment (the rehearsal
 counts), at most 38 unfinished jobs over all our repos. Nothing heavy on the laptop. wildbg's packages stay on GitHub:
 download only the `report` artifact, never `pkgs`.
 
-1. When the run is finished: `gh run download <run id> -R TimothyHadfield/backgammon -n report -D <new empty folder>`.
-   Read it once, write the result here, commit, push, report. No repeat because a number was unlucky.
-2. Then it is a choice of whether and how to use it on the site (last section). A new level and its name are Tim's.
+1. Next is the choice whether to use it on the site ("What using it on the site would take"). Recommended: **strong raw**,
+   no look-ahead. A new level and its name are Tim's.
+2. Before that: measure its speed on a real iPhone, and decide between the package and our own small net runner.
+
+## Result (counted run 53279399719, measured 2027-01-02, seed 4127, about 5 job-hours)
+| wildbg against our Hard | games | won (95%) | bar range | points a game (95%) | bar |
+|---|---|---|---|---|---|
+| strong raw | 40,000 | **67.6%** (67.1 to 68.0) | 67.0 to 68.1 | +0.516 (0.503 to 0.528) | PASS |
+| small raw | 40,000 | 52.6% (52.2 to 53.1) | 52.1 to 53.2 | +0.040 (0.027 to 0.053) | PASS |
+| strong look | 8,004 | 68.3% (67.3 to 69.3) | 67.1 to 69.5 | +0.550 (0.521 to 0.578) | PASS |
+
+- Every list of legal plays was equal to ours: 2,428,946 turns compared.
+- Look-ahead is not shown to add anything over strong raw against Hard (the ranges overlap), and it takes about 180 times
+  as long a move (213 ms against 1.2 on busy machines). The two were not played against each other.
+- Cubeless games only; the doubling cube was not tested.
 
 Nothing in this plan goes on the site. It answers two questions: is wildbg clearly stronger than our Hard, and can it
 run in a web page?
