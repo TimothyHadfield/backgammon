@@ -1,0 +1,133 @@
+name: wildbg experiment
+# docs/wildbg-plan.md. Runs only on pushes to these two branches; never touches the site.
+#   wildbg-run/rehearse  builds wildbg, checks the bridge, measures speed and size, plays a few uncounted games
+#   wildbg-run/counted   plays the counted games with the package the rehearsal built (run id in tests/wildbg-run.json)
+on:
+  push:
+    branches: ['wildbg-run/rehearse', 'wildbg-run/counted']
+permissions:
+  contents: read
+  actions: read
+env:
+  WILDBG: d000b0e3c9b143640636882a657f27e67c89361f
+  NETS: 8c42b06f2ff4868431fc0372b2787e612537317d
+jobs:
+  rehearse:
+    if: github.ref_name == 'wildbg-run/rehearse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+          rustc --version
+          cargo install wasm-pack --version 0.15.2 --locked
+      - name: Source at one commit, strong nets by checksum
+        run: |
+          git clone -q https://github.com/carsten-wenderdel/wildbg "$RUNNER_TEMP/src"
+          cd "$RUNNER_TEMP/src"
+          git checkout -q "$WILDBG"
+          mkdir "$RUNNER_TEMP/strong"
+          git show "$NETS:neural-nets/contact.onnx" > "$RUNNER_TEMP/strong/contact.onnx"
+          git show "$NETS:neural-nets/race.onnx" > "$RUNNER_TEMP/strong/race.onnx"
+          # the same files as data/0017/contact.onnx and data/0016/race.onnx in wildbg-training (CC0)
+          test "$(git hash-object "$RUNNER_TEMP/strong/contact.onnx")" = fe5596b6d38640a92d2e83837ebdd9c872540320
+          test "$(git hash-object "$RUNNER_TEMP/strong/race.onnx")" = 09f7db7d7fb678d8837f56afe5dbc1134fccf0b7
+      - name: Build four packages
+        env:
+          RUSTFLAGS: -C target-feature=+simd128
+        run: |
+          cd "$RUNNER_TEMP/src"
+          OUT="$GITHUB_WORKSPACE/pkgs"
+          mkdir -p "$OUT"
+          build() { wasm-pack build crates/wildbg-wasm --target web --release --out-dir "$OUT/$1" -- --locked; rm -f "$OUT/$1/.gitignore"; }
+          LIB=crates/wildbg-wasm/src/lib.rs
+          build small-look
+          cp "$RUNNER_TEMP/strong/"*.onnx neural-nets/
+          build strong-look
+          # "raw" = the net alone, as wildbg's own web server, C library and command line ship it
+          sed -i -e '/^use engine::multiply::MultiPlyEvaluator;$/d' \
+                 -e 's/WildbgApi<MultiPlyEvaluator<CompositeEvaluator>>/WildbgApi<CompositeEvaluator>/' \
+                 -e 's/with_evaluator(MultiPlyEvaluator { evaluator })/with_evaluator(evaluator)/' $LIB
+          ! grep -q MultiPly $LIB
+          git diff --stat; git diff -- $LIB
+          build strong-raw
+          git checkout -q -- neural-nets
+          build small-raw
+          cp LICENSE-MIT LICENSE-APACHE "$OUT/"
+      - name: Sizes
+        run: |
+          cd pkgs
+          for d in small-raw small-look strong-raw strong-look; do
+            echo "$d wasm $(stat -c %s $d/wildbg_wasm_bg.wasm) bytes, gzip $(gzip -9c $d/wildbg_wasm_bg.wasm | wc -c), brotli $(brotli -q 11 -c $d/wildbg_wasm_bg.wasm | wc -c), js $(stat -c %s $d/wildbg_wasm.js) (gzip $(gzip -9c $d/wildbg_wasm.js | wc -c))"
+          done | tee ../report.txt
+          sha256sum */*.wasm | tee -a ../report.txt
+      - name: Bridge and speed
+        run: |
+          set -o pipefail
+          for d in small-raw small-look strong-raw strong-look; do
+            echo "-- $d"; node tests/wildbg-arena.mjs check pkgs/$d; node tests/wildbg-arena.mjs speed pkgs/$d
+          done 2>&1 | tee -a report.txt
+          ! grep -q 'FAIL' report.txt
+      - name: In a real page
+        run: |
+          set -o pipefail
+          mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright >/dev/null
+          npx playwright install --with-deps chromium webkit >/dev/null
+          cd "$GITHUB_WORKSPACE"
+          node tests/wildbg-arena.mjs positions positions.json
+          node tests/wildbg-page.mjs positions.json "$RUNNER_TEMP/pw" pkgs/small-raw pkgs/small-look pkgs/strong-raw pkgs/strong-look 2>&1 | tee -a report.txt
+      - name: Rehearsal games (not counted, seed 900)
+        run: |
+          set -o pipefail
+          for d in hard small-raw strong-raw strong-look; do
+            P=pkgs/$d; N=40; [ $d = hard ] && P=hard; [ $d = strong-look ] && N=12
+            pids=""
+            for s in 0 1 2 3; do timeout 1200 node tests/wildbg-arena.mjs play $P $N 900 $s 4 out-$d-$s.json & pids="$pids $!"; done
+            for p in $pids; do wait $p; done
+            node tests/wildbg-arena.mjs sum "rehearsal $d" 1.96 out-$d-*.json
+          done 2>&1 | tee -a report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: report, path: report.txt, retention-days: 30 }
+      - uses: actions/upload-artifact@v4
+        with: { name: pkgs, path: pkgs, retention-days: 14 }
+
+  counted:
+    if: github.ref_name == 'wildbg-run/counted'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        arm: [strong-raw, small-raw, strong-look]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: cfg
+        run: echo "run=$(jq -r .package_run tests/wildbg-run.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with: { name: pkgs, path: pkgs, run-id: '${{ steps.cfg.outputs.run }}', github-token: '${{ github.token }}' }
+      - name: Play
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          set -o pipefail
+          N=$(jq -r ".pairs[\"$ARM\"]" tests/wildbg-run.json); SEED=$(jq -r .seed tests/wildbg-run.json); Z=$(jq -r .z tests/wildbg-run.json)
+          test "$(sha256sum pkgs/$ARM/wildbg_wasm_bg.wasm | cut -d' ' -f1)" = "$(jq -r ".sha256[\"$ARM\"]" tests/wildbg-run.json)"
+          node tests/wildbg-arena.mjs check pkgs/$ARM | tee report.txt
+          pids=""
+          for s in 0 1 2 3; do node tests/wildbg-arena.mjs play pkgs/$ARM $N $SEED $s 4 out-$s.json & pids="$pids $!"; done
+          for p in $pids; do wait $p; done
+          node tests/wildbg-arena.mjs sum "counted $ARM" $Z out-*.json | tee -a report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'counted-${{ matrix.arm }}', path: "report.txt\nout-*.json", retention-days: 30 }

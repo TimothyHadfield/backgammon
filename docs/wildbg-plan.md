@@ -1,0 +1,66 @@
+# wildbg as our top computer: measure first
+
+## NEXT STEP (paused 2027-01-02 by the manager, a Bank job goes first)
+**State:** bridge, arena, page check and workflow are written; no GitHub run has been started, so wildbg has never been
+built or played. Only checked locally: Hard against itself through the arena gives exactly 50% and 0 points (8 games).
+1. Count unfinished jobs over catan-statistics, dominion and backgammon (at most 18 in all, at most 2 here, 10 job-hours
+   in total for this experiment). On 01-02 it was 14 + 1 + 0.
+2. Start the rehearsal: `git push origin wildbg:wildbg-run/rehearse`. Read the `report` artifact: bridge OK for all four
+   packages, planted mistakes caught, sizes, ms a move, both browsers, pair spread. Fix and push again if it fails.
+3. Write sizes and seed under "The games" below and create `tests/wildbg-run.json`:
+   `{"package_run": <rehearsal run id>, "seed": .., "z": 2.394, "pairs": {"strong-raw": .., "small-raw": .., "strong-look": ..},
+   "sha256": {same three names: checksum from the report}}`. The seed must not be 900. Commit before any counted game.
+4. `git push origin wildbg:wildbg-run/counted`, once. Read once, write the result here, commit, push, report.
+
+Nothing in this plan goes on the site. It answers two questions: is wildbg clearly stronger than our Hard, and can it
+run in a web page?
+
+## Tim's words (2027-01-02)
+"if there's already near-perfect AI's on certain platforms for some of these games, can't we just use them for our cite?"
+
+## What wildbg is
+- <https://github.com/carsten-wenderdel/wildbg>, a neural-network backgammon program in Rust. Pinned to commit
+  `d000b0e3c9b143640636882a657f27e67c89361f` (2026-11-09, version 0.3.1-pre).
+- **Two sets of nets.** Its README calls the nets on its main branch "very small networks just for demonstration
+  purposes" and points to the branch `nets` for the strongest ones. So both are measured:
+  - **small**: `neural-nets/` at the pinned commit (126 KB + 13 KB);
+  - **strong**: `neural-nets/` at commit `8c42b06f2ff4868431fc0372b2787e612537317d` (752 KB + 733 KB).
+- **Two ways of playing.**
+  - **raw**: the net scores the position after each legal play. wildbg calls this 1-ply; its web server, C library and
+    command line ship it. It is what our docs call 0-ply.
+  - **look**: one roll ahead, over every legal play and all 21 rolls. wildbg's web-page package ships only this. It is
+    the same depth as our Hard, without Hard's cut to the 10 best plays.
+  The raw package needs three one-line text replacements in `crates/wildbg-wasm/src/lib.rs` (in the workflow).
+
+## Licences (checked 2027-01-02)
+- wildbg: MIT or Apache-2.0, at our choice; both texts are in the repo, in the crate, and beside the nets on the `nets`
+  branch. Nothing excludes the nets.
+- The training repo `wildbg-training`, where the nets come from, is CC0 (public domain). The strong nets are byte for byte
+  its `data/0017/contact.onnx` and `data/0016/race.onnx` (same git checksums; the workflow checks them).
+- Using it on the site means shipping the MIT notice ("Copyright (c) 2023 Carsten Wenderdel"). The package also
+  contains its Rust libraries, whose notices would have to be collected.
+
+## Safety
+wildbg's code and nets are never put on the laptop or in this repo. They are built and run only on GitHub Actions, with a
+read-only token. Only text reports come back.
+
+## The bridge (`tests/wildbg-bridge.mjs`)
+- We store each side's checkers on its own points; wildbg stores 26 signed numbers seen by the side to move.
+- On **every** turn wildbg's whole list of plays must equal our rules engine's list, or the run stops. The play made is our
+  own engine's object, so nothing illegal can enter a game.
+- `check` also compares the starting position, three agreed openings (3-1, 4-2, 6-1) from both sides and a won position
+  from both sides, and plants five mistakes that must each be caught.
+
+## The games
+- Our real files: `js/rules.js`, `js/ai.js` Hard (level 4), and `playGame` from `tests/arena.mjs`.
+- No cube, gammon 2, backgammon 3: how the site's levels were measured and the default game on the site (the cube is an
+  option, and it has its own judgement, separate from the levels).
+- Each dice sequence is played twice with the sides swapped. Ranges are counted over pairs.
+
+## Bars (written before any game)
+Three counted matches against Hard: **strong raw**, **small raw**, **strong look**. A match passes when the lower end of
+its range is above 50% of games **and** above 0 points a game. Because there are three matches, the range used for the bar
+is wider than 95% (z = 2.394, which keeps all three together at 95%); the plain 95% range is reported beside it.
+Each match is played once and read once. Rehearsal games (seed 900) are never added in.
+
+Sizes and seed: fixed after the rehearsal, below, before the counted games.
