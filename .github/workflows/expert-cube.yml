@@ -1,0 +1,58 @@
+name: expert cube experiment
+# docs/expert-cube-plan.md. Runs only on pushes to these two branches; never touches the site.
+#   expert-cube-run/rehearse  checks the rig, measures cost and spread, shows no result
+#   expert-cube-run/counted   plays the counted games (sizes and seeds in tests/expert-cube-run.json)
+on:
+  push:
+    branches: ['expert-cube-run/rehearse', 'expert-cube-run/counted']
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    if: github.ref_name == 'expert-cube-run/rehearse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tests/expert-cube.mjs check
+      - run: node tests/expert-cube.mjs speed
+  play:
+    if: github.ref_name == 'expert-cube-run/counted'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Play
+        run: |
+          mkdir out
+          for kind in money match; do
+            node tests/expert-cube.mjs play $kind "$(jq -r .deals.$kind tests/expert-cube-run.json)" "$(jq -r .seed.$kind tests/expert-cube-run.json)" ${{ matrix.shard }} 4 out/$kind-${{ matrix.shard }}.json &
+          done
+          wait -n && wait -n
+      - uses: actions/upload-artifact@v4
+        with: { name: 'part-${{ matrix.shard }}', path: out, retention-days: 30 }
+  sum:
+    needs: play
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { path: parts, merge-multiple: true }
+      - run: node tests/expert-cube.mjs sum "$(jq -r .z tests/expert-cube-run.json)" parts/*.json | tee report.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: report, path: report.txt, retention-days: 90 }
