@@ -42,7 +42,7 @@ function look(net, pos, side) {
   const c = net.cube(pos, side), j = janowski(net.chances(pos, side));
   seen.positions++;
   if (Math.abs(j.middle - c.equity_no_double) > 1e-4 || Math.abs(j.take - c.equity_double_take) > 1e-4) seen.differ++;
-  return { first: c.should_double, take: c.should_take, re: Math.min(j.take, 1) > j.own, notTooGood: m => (m ? j.middle : j.own) < 1 };
+  return { behind: j.middle < 0, first: c.should_double, take: c.should_take, re: Math.min(j.take, 1) > j.own, notTooGood: m => (m ? j.middle : j.own) < 1 };
 }
 const dead = (m, v, side) => !!m.to && m.to - m.score[side] <= v, near = (m, side) => !!m.to && m.to - m.score[1 - side] === 1;
 /** Our three score rules (js/cube.js), put around a money judgement. */
@@ -55,7 +55,7 @@ export const PLAYERS = {
   ours: { double: (s, side) => C.shouldDouble(s, side), take: (s, side) => C.shouldTake(s, side) },
   patient: scored({ double: (s, side, w) => !w().take && w().notTooGood(s.cube.owner === -1), take: (s, side, w) => w().take }),
   // for `check` only
-  coward: scored({ double: (s, side, w) => s.cube.owner === side ? w().re : w().first, take: () => false }),
+  reckless: scored({ double: (s, side, w) => w().behind, take: () => true }),
 };
 
 const rnd = a => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -124,8 +124,8 @@ if (self && self.replace(/\\/g, '/').endsWith('tests/expert-cube.mjs')) {
     for (let k = 0; k < 40; k++) add(same, deal(net, 'match', 78, k, [['wild', 'wild'], ['ours', 'ours'], ['patient', 'patient']]));
     for (const [key, s] of Object.entries(same)) { const r = stat(s), want = key.startsWith('money') ? 0 : 0.5; if (r.sd > 1e-12 || Math.abs(r.m - want) > 1e-12) fail(key + ' is not even: ' + JSON.stringify(r)); }
     console.log('a player against itself: exactly even in every deal (' + Object.keys(same).length + ' kinds)');
-    for (let k = 0; k < 400; k++) add(bad, deal(net, 'money', 79, k, [['coward', 'wild']]));
-    const c = stat(bad['money coward wild']); console.log(`planted "drops every double": ${c.m.toFixed(3)} a game, error ${c.se.toFixed(3)}`);
+    for (let k = 0; k < 400; k++) add(bad, deal(net, 'money', 79, k, [['reckless', 'wild']]));
+    const c = stat(bad['money reckless wild']); console.log(`planted "doubles when behind, takes everything": ${c.m.toFixed(3)} a game, error ${c.se.toFixed(3)}`);
     if (!(c.m < -3 * c.se)) fail('a bad cube player is not noticed');
     console.log(`our copy of the formula against cube_info: ${seen.differ} of ${seen.positions} positions differ`);
     if (seen.differ || seen.positions < 1000) fail('formula');
