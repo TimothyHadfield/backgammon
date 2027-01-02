@@ -8,3 +8,5 @@ tools/make-icons.mjs -text
 tools/pwa-check.mjs -text
 tools/challenge-check.mjs -text
 *.png binary
+js/expert/** -text
+NOTICE -text

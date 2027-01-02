@@ -36,6 +36,7 @@ for (const p of libs) {
     texts.get(t).push(`${p.name} ${p.version}`);
   }
 }
+const mpl = libs.filter(p => /MPL/.test(p.license || '') && !/MIT|Apache/.test(p.license)).map(p => `\n${p.name} ${p.version} is under the Mozilla Public License 2.0. It is used unchanged; its source is at ${p.repository || ''} and https://crates.io/crates/${p.name}/${p.version}\n`).join('');
 const mitBody = norm(readFileSync(path.join(src, 'LICENSE-MIT'), 'utf8')).replace(/^[\s\S]*?(?=Permission is hereby granted)/, '');
 const bar = '='.repeat(100);
 let s = `NOTICE
@@ -52,7 +53,7 @@ ${bar}
 ${norm(readFileSync(path.join(src, 'LICENSE-MIT'), 'utf8'))}
 
 The program also contains the following Rust libraries.
-`;
+${mpl}`;
 for (const [t, names] of texts) s += `\n${bar}\n${names.join(', ')}\n${bar}\n${t}\n`;
 for (const p of none) {
   if (!/MIT/.test(p.license || '')) throw new Error(`no licence text for ${p.name} ${p.version} (${p.license})`);

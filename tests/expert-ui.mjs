@@ -88,7 +88,7 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   // 6. time
   const time = () => p.evaluate(async rows => { const ms = []; for (const r of rows) { const q = r.k.split('|').map(x => x.split(',').map(Number)), t = performance.now(); await window.BgExpert.choose({ p: q }, r.s, r.d[0], r.d[1]); ms.push(performance.now() - t); } ms.sort((a, b) => a - b); return { mean: +(ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(1), worst: +ms.at(-1).toFixed(0) }; }, sheet);
   console.log(`     ${name}: ms a move there and back`, JSON.stringify(await time()));
-  if (engine === 'chromium') {
+  if (engine === 'chromium') {   // this slows the page, not its workers: tests/expert-time.mjs has the whole browser slowed
     const s = await c.newCDPSession(p); await s.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const slow = await time(); ok(`${name}: page slowed 4 times: longest move under 2 s`, slow.worst < 2000, slow);
     await s.send('Emulation.setCPUThrottlingRate', { rate: 1 });

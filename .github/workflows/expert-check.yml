@@ -17,6 +17,8 @@ jobs:
           - { name: mutants, run: 'node tools/mutants.js' }
           - { name: expert-phone, browser: 1, run: 'ONLY=phone node tests/expert-ui.mjs shots' }
           - { name: expert-laptop, browser: 1, run: 'ONLY=laptop node tests/expert-ui.mjs shots' }
+          - { name: time, browser: 1, run: 'node tests/expert-time.mjs' }
+          - { name: time-slowed, browser: 1, run: 'sudo systemd-run --scope -q -p CPUQuota=25% --uid=$(id -u) --setenv=HOME=$HOME --setenv=PATH=$PATH node tests/expert-time.mjs' }
           - { name: back, browser: 1, run: 'node tests/back-ui.mjs shots' }
           - { name: challenge, browser: 1, run: '(python3 -m http.server 8123 >/dev/null 2>&1 &) ; sleep 1 ; node tests/challenge-ui.mjs http://127.0.0.1:8123/ shots' }
           - { name: offline, browser: 1, run: 'node tools/pwa-check.mjs --shots shots' }
