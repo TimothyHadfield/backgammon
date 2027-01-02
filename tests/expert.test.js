@@ -61,6 +61,7 @@ test('cube: every decision is the measured player\'s, in money games and matches
   const { x } = cubePlayer(), n = {};
   for (const r of cubes) { assert.equal(await x[r.q](stateOf(r), r.s), r.a, JSON.stringify(r)); const y = [r.q, r.o < 0 ? 'middle' : 'owned', r.a, r.m[0] ? 'match' : 'money'].join(' '); n[y] = (n[y] || 0) + 1; }
   for (const q of ['double middle true money', 'double middle false money', 'double owned true money', 'double owned false money', 'take middle true money', 'take middle false money', 'double middle true match', 'take owned true match', 'take owned false match']) assert.ok(n[q] >= 5, q + ': ' + n[q]);
+  assert.ok(cubes.filter(r => r.q === 'double' && !r.m[0] && r.o === r.s && r.c[0] && !r.a).length >= 5, 'a first double would be right, a redouble not');
   assert.ok(cubes.some(r => r.q === 'double' && r.a && !r.c[0]) && cubes.some(r => r.q === 'double' && !r.a && r.c[0]), 'rows where our rules decide, not cube_info');
 });
 test('cube: it is told the board before the roll and nothing else', async () => {

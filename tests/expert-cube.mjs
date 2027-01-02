@@ -148,8 +148,9 @@ if (self && self.replace(/\\/g, '/').endsWith('tests/expert-cube.mjs')) {
     const net = await program(), rows = [], left = {}, pick = rnd(5), m = PLAYERS.wild;
     const note = (q, s, side, w, a) => {
       const roller = q === 'double' ? side : 1 - side, t = s.match, rule = q === 'double' ? dead(t, s.cube.value, side) ? 'dead' : near(t, side) ? 'near' : '' : dead(t, s.cube.value, 1 - side) ? 'dead' : '';
-      const kind = [t.to ? 'match' : 'money', q, q === 'double' && s.cube.owner === side ? 're' : '', a, rule].join(' '); if (left[kind] === undefined) left[kind] = rule ? 15 : 40;
-      if (left[kind] && (a !== (q === 'take') || pick() < 0.3) && (a || q === 'take' || pick() < 0.05)) {
+      const only = q === 'double' && !rule && s.cube.owner === side && w().first !== a;   // a first double, but not a redouble: all of them
+      const kind = [only, t.to ? 'match' : 'money', q, q === 'double' && s.cube.owner === side ? 're' : '', a, rule].join(' '); if (left[kind] === undefined) left[kind] = rule ? 15 : 40;
+      if (left[kind] && (only || (a !== (q === 'take') || pick() < 0.3) && (a || q === 'take' || pick() < 0.05))) {
         left[kind]--; const c = net.cube(s.pos, roller), p = net.chances(s.pos, roller), f = x => +x.toPrecision(9);
         rows.push({ k: R.posKey(s.pos), s: side, q, v: s.cube.value, o: s.cube.owner, m: [t.to, ...t.score], a, c: [c.should_double, c.should_take, f(p.win), f(p.win_gammon), f(p.win_backgammon), f(p.lose_gammon), f(p.lose_backgammon)] });
       }
