@@ -101,12 +101,20 @@ jobs:
   counted:
     if: github.ref_name == 'wildbg-run/counted'
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 70   # 8 jobs of at most 70 minutes: under the 10 job-hours of the plan
     strategy:
-      max-parallel: 2
+      max-parallel: 8
       fail-fast: false
       matrix:
-        arm: [strong-raw, small-raw, strong-look]
+        include:
+          - { arm: strong-raw, part: 0, parts: 1 }
+          - { arm: small-raw, part: 0, parts: 1 }
+          - { arm: strong-look, part: 0, parts: 6 }
+          - { arm: strong-look, part: 1, parts: 6 }
+          - { arm: strong-look, part: 2, parts: 6 }
+          - { arm: strong-look, part: 3, parts: 6 }
+          - { arm: strong-look, part: 4, parts: 6 }
+          - { arm: strong-look, part: 5, parts: 6 }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -119,15 +127,42 @@ jobs:
       - name: Play
         env:
           ARM: ${{ matrix.arm }}
+          PART: ${{ matrix.part }}
+          PARTS: ${{ matrix.parts }}
         run: |
           set -o pipefail
-          N=$(jq -r ".pairs[\"$ARM\"]" tests/wildbg-run.json); SEED=$(jq -r .seed tests/wildbg-run.json); Z=$(jq -r .z tests/wildbg-run.json)
+          N=$(jq -r ".pairs[\"$ARM\"]" tests/wildbg-run.json); SEED=$(jq -r .seed tests/wildbg-run.json)
           test "$(sha256sum pkgs/$ARM/wildbg_wasm_bg.wasm | cut -d' ' -f1)" = "$(jq -r ".sha256[\"$ARM\"]" tests/wildbg-run.json)"
-          node tests/wildbg-arena.mjs check pkgs/$ARM | tee report.txt
-          pids=""
-          for s in 0 1 2 3; do node tests/wildbg-arena.mjs play pkgs/$ARM $N $SEED $s 4 out-$s.json & pids="$pids $!"; done
+          node tests/wildbg-arena.mjs check pkgs/$ARM
+          mkdir out; pids=""
+          for i in 0 1 2 3; do
+            s=$((4 * PART + i)); node tests/wildbg-arena.mjs play pkgs/$ARM $N $SEED $s $((4 * PARTS)) out/out-$s.json & pids="$pids $!"
+          done
           for p in $pids; do wait $p; done
-          node tests/wildbg-arena.mjs sum "counted $ARM" $Z out-*.json | tee -a report.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: 'part-${{ matrix.arm }}-${{ matrix.part }}', path: out, retention-days: 30 }
+
+  # Needs every part of a match: `sum` refuses a match with a missing or doubled pair.
+  count:
+    needs: counted
+    if: always() && github.ref_name == 'wildbg-run/counted'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'part-*', path: parts }
+      - name: Count
+        run: |
+          set -o pipefail
+          Z=$(jq -r .z tests/wildbg-run.json); bad=0
+          for ARM in strong-raw small-raw strong-look; do
+            node tests/wildbg-arena.mjs sum "counted $ARM" $Z parts/part-$ARM-*/out-*.json 2>&1 | tee -a report.txt || bad=1
+          done
+          exit $bad
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'counted-${{ matrix.arm }}', path: "report.txt\nout-*.json", retention-days: 30 }
+        with: { name: report, path: report.txt, retention-days: 30 }

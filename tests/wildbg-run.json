@@ -1,0 +1,11 @@
+{
+  "package_run": 53275134942,
+  "seed": 4127,
+  "z": 2.394,
+  "pairs": { "strong-raw": 20000, "small-raw": 20000, "strong-look": 4002 },
+  "sha256": {
+    "strong-raw": "e37c662d495be29cc5d997073ba77305e91127957946645b252f90cda3c0e40b",
+    "small-raw": "e1712ab3ab9962da3eb00e1a56495d801c4fee4a5739e89bad80b579d2fd4a36",
+    "strong-look": "90151365175eb7a237623ce3ca3e921fc81785d34d4645a84df0374e8b33873a"
+  }
+}

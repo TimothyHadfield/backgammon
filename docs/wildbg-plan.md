@@ -1,25 +1,17 @@
 # wildbg as our top computer: measure first
 
-## NEXT STEP (stopped 2027-01-02 for a chat reset)
-**State:** the uncounted rehearsal is playing: run 53275134942, started 08:56 UTC on commit `317d3dd`, branch
-`wildbg-run/rehearse`. All four packages built; the later steps had not been read when this was written. No counted game
-has been played. Locally, only Hard against itself was checked: exactly 50% and 0 points (8 games).
+## NEXT STEP (2027-01-02)
+**State:** the rehearsal (run 53275134942) is read and clean, see "Rehearsal" below. Bar, seed and sizes are fixed in
+`tests/wildbg-run.json`. The counted run is started by pushing that commit to `wildbg-run/counted`, once. Find it with
+`gh run list -R TimothyHadfield/backgammon --branch wildbg-run/counted`.
 
 **Limits (manager, 2027-01-02):** at most 8 jobs at once here, 10 job-hours in total for this experiment (the rehearsal
 counts), at most 38 unfinished jobs over all our repos. Nothing heavy on the laptop. wildbg's packages stay on GitHub:
 download only the `report` artifact, never `pkgs`.
 
-1. Read the rehearsal: `gh run view 53275134942 -R TimothyHadfield/backgammon`, then
-   `gh run download 53275134942 -R TimothyHadfield/backgammon -n report -D <scratchpad folder>`. Check: BRIDGE OK for all
-   four packages, planted mistakes caught, the `hard` games exactly 50%, sizes, ms a move, both browsers, pair spread. If
-   it failed: `--log-failed`, fix, commit, `git push origin wildbg:wildbg-run/rehearse` (a new run id).
-2. Split the `counted` job in `.github/workflows/wildbg.yml` into more, shorter jobs: add a `part` to the matrix, shards
-   `4*part` to `4*part+3` of `4*parts`, `max-parallel: 8`, a different artifact name for each part, and one last job that
-   downloads every part and runs `sum` for each match. Not written yet. `play` and `sum` already take any shard count.
-3. From the pair spread and ms a move, write sizes and seed under "The games" below and create `tests/wildbg-run.json`:
-   `{"package_run": <rehearsal run id>, "seed": .., "z": 2.394, "pairs": {"strong-raw": .., "small-raw": .., "strong-look": ..},
-   "sha256": {same three names: checksum from the report}}`. The seed must not be 900. Commit before any counted game.
-4. `git push origin wildbg:wildbg-run/counted`, once. Read once, write the result here, commit, push, report.
+1. When the run is finished: `gh run download <run id> -R TimothyHadfield/backgammon -n report -D <new empty folder>`.
+   Read it once, write the result here, commit, push, report. No repeat because a number was unlucky.
+2. Then it is a choice of whether and how to use it on the site (last section). A new level and its name are Tim's.
 
 Nothing in this plan goes on the site. It answers two questions: is wildbg clearly stronger than our Hard, and can it
 run in a web page?
@@ -72,4 +64,18 @@ its range is above 50% of games **and** above 0 points a game. Because there are
 is wider than 95% (z = 2.394, which keeps all three together at 95%); the plain 95% range is reported beside it.
 Each match is played once and read once. Rehearsal games (seed 900) are never added in.
 
-Sizes and seed: fixed after the rehearsal, below, before the counted games.
+## Rehearsal (run 53275134942, measured 2027-01-02, one 13-minute job; not counted)
+- **Rules agree:** `check` compared 498 turns for each package and the games 5086 more; every list of plays was equal, no
+  play was refused. All planted mistakes were caught. Hard against itself: exactly 50.0% and 0 points (80 games).
+- **Against Hard** (too few games to conclude from): strong raw 62 of 80, small raw 48 of 80, strong look 17 of 24.
+- **Time a move** (GitHub computer, one process, mean / worst ms): small raw 0.4 / 5, strong raw 0.8 / 7, small look
+  40 / 422, strong look 129 / 1408, our Hard 3 / 18.
+- **Pair spread:** win 0.26 to 0.30, points 0.50 to 0.77.
+
+## Sizes and seed (fixed before any counted game; `tests/wildbg-run.json`)
+Seed **4127**. Strong raw and small raw **20,000 pairs** (40,000 games) each, strong look **4002 pairs** (8004 games).
+Expected half-width of the bar range (reasoned from the rehearsal spread): about 0.5 points of win % for the raw matches
+and 1 for strong look; 0.011 to 0.013 and 0.02 points a game.
+Expected cost (reasoned): strong look 6 jobs of about 40 minutes, the raw matches one job each of about 35 minutes, so
+about 5 job-hours. Hard stop: 8 jobs of 70 minutes. If a part fails for a machine reason, rerun only that part
+(`gh run rerun <id> --failed`): the same seed gives the same games. `sum` refuses a match with a missing or doubled pair.
