@@ -12,12 +12,12 @@ First-named player's average; 95% range, then the wider range the bar uses.
 
 Money: 100,000 deals (200,000 games a pair); matches: 16,000 deals (32,000 matches a pair and length).
 - So `cube_info`, with our redouble rule and score rules, may decide the cube for the Expert, in money games and all three
-  match lengths. Not built on the site yet.
+  match lengths. Built into the site in v14 (`docs/wildbg-plan.md`, "On the site").
 - Not measured: a match-equity table (could be better still in matches); the cube of Beginner to Hard, whose own weaker checker
   play `js/cube.js` was tuned on.
 - Don't push to `expert-cube-run/counted` again.
 
-Nothing here is on the site: the cube is greyed out with Expert until this is answered.
+Written while the cube was greyed out with Expert.
 
 ## What `cube_info` knows (read in the source, 2027-01-02, commit `d000b0e`)
 `crates/logic/src/cube.rs`: **money games with the cube in the middle only** (Janowski's formula, cube two-thirds live, from

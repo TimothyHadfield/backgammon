@@ -23,9 +23,10 @@ download only the `report` artifact, never `pkgs`.
 - **It gets** the board and the roll already on the board, nothing else. Its play must be one of our legal plays.
 - **Offline:** the addresses are put together in the worker so that `sw.js` doesn't fetch 5 MB for everybody. After the first
   load the page asks `sw.js` to keep the files. A new build empties that store; with Expert still picked, they are fetched again.
-- **No doubling cube with Expert for now** (`cubeOn()` in `js/app.js`): our cube judgement (`js/cube.js`) was never measured
-  with its play. The switch is greyed out, "Not with Expert"; the choice comes back with another level. Next, separately:
-  wildbg's own `cube_info` against `js/cube.js`, on GitHub.
+- **Doubling cube (v14):** `double()` and `take()` in `js/expert.js`, exactly the player measured in
+  `docs/expert-cube-plan.md`: `cube_info`, its formula for redoubles, three score rules in matches. Asked before the roll, with
+  the board alone. `tests/expert-cube-positions.json` = 520 decisions of the measured player (rebuild: push to
+  `expert-cube-run/rehearse`, artifact `sheet`). Beginner to Hard keep `js/cube.js`.
 - **Loading:** 20 s without a single byte counts as failed (a slow download that goes on does not). "Choose another level"
   after a failure is never a loss, in a challenge game either (`Profile.cancel`).
 - **Checks:** push to `expert-check` (`expert-check.yml`): all node tests, mutants, and every page test.

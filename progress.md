@@ -2,14 +2,18 @@
 
 ## START HERE
 - **Live:** https://timothyhadfield.github.io/backgammon/ · repo `TimothyHadfield/backgammon` · Pages from `main` root (legacy build, no workflow).
+- **2027-01-02, v14: the doubling cube works with Expert too**, in single games and matches, decided by wildbg's own cube
+  judgement (+0.56 points a game against `js/cube.js`, 100,000 deals: `docs/expert-cube-plan.md`). The other levels' cube is
+  unchanged. Known, not fixed, older than this: reloading while the "could not load" message is open can now and then step
+  back out of the site (the shared kit's Back steps).
 - **2027-01-02, v13:** while the Expert can't load, leaving the game is never a loss, also from the menu, after putting the
   message away or after a reload (`exLost`, `quitFree()` in `js/app.js`; before, a challenge game counted as lost). Reasoned,
   not tested: after a site update the Expert may need one more visit with internet before it works offline again.
 - **2027-01-02, v12: a fifth level, "Expert", above Hard.** It is wildbg
   (`docs/wildbg-plan.md`, "On the site"), 67.6% against Hard over 40,000 games. Loaded (5.3 MB) only when picked; then kept
   for offline play until the next build. If it can't load, the page says so and waits. Beginner to Hard, the hints, the
-  Study tab and the cube are unchanged. Level id 6, because 5 is the unused 2-ply search of `ai.js`. The doubling cube is
-  greyed out with Expert for now: `js/cube.js` was never measured with its play.
+  Study tab and the cube are unchanged. Level id 6, because 5 is the unused 2-ply search of `ai.js`. (The cube was greyed
+  out with Expert until v14.)
   Wording that had to change: the Study "?" no longer calls Hard the best computer. Checks: `expert-check.yml`.
 - **2027-01-01, v11:** kits only, files swapped: profile 2.5.2, fx 1.0.4. Nothing in the game changed.
 - **2026-12-30, v8:** profile kit 2.4.2, files swapped only (games between friends aren't wired here, so that part stays off).
