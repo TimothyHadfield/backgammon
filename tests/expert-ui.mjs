@@ -129,6 +129,18 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   for (let i = 0; i < 400 && !(await p.$('[data-act=ex-other]')); i++) { await step(p); await p.waitForTimeout(60); }
   const chal = await p.evaluate(() => window.Profile.isChallenge('g')); await p.click('[data-act=ex-other]'); await p.waitForTimeout(700);
   ok(`${name}: in a challenge game "another level" is free: no question, no loss`, chal && !(await p.$('.pf-dlg')) && await p.evaluate(() => !window.__bg.S.g && !window.Profile.openGame('g') && !window.Profile.log().some(g => g.c && g.r === 'a')) && await losses() === had, { chal, had, now: await losses() });
+  // the message put away, or the page loaded again, and then the menu: still not a loss
+  noProgram = false; await p.evaluate(() => window.Profile.setChallenge(true)); await p.click('[data-act=start]'); await p.waitForFunction(() => window.__bg.S.g && window.Profile.isChallenge('g'));
+  const was = await losses(); await p.waitForTimeout(500); await forget(); noProgram = true;
+  for (let again = 0; again < 2; again++) {
+    await p.reload(); await p.waitForFunction(() => window.__bg && window.__bg.S.g);
+    for (let i = 0; i < 400 && !(await p.$('[data-act=ex-other]')); i++) { await step(p); await p.waitForTimeout(60); }
+  }
+  const open = await p.evaluate(() => { const o = window.Profile.openGame('g'); return !!(o && o.c); });
+  await p.mouse.click(5, 5); await p.waitForTimeout(300); await p.click('[data-act=menu]'); await p.waitForTimeout(200); await p.click('.sheet [data-act=setup]'); await p.waitForTimeout(700);
+  const asked2 = !!(await p.$('.pf-dlg')); if (asked2) { await p.click('.pf-dlg [data-a="1"]'); await p.waitForTimeout(700); }
+  const end = { open, asked: asked2, was, now: await losses(), left: await p.evaluate(() => !!window.__bg.S.g || !!window.Profile.openGame('g')) };
+  ok(`${name}: stuck, reloaded, put away, then the menu's New game in a challenge game: no question, no loss`, open && !asked2 && end.now === was && !end.left, end);
   ok(`${name}: fits, no page errors`, await fits() && !errs.length, errs);
   await b.close();
 }

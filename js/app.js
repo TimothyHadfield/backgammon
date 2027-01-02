@@ -6,7 +6,7 @@
   'use strict';
   const R = window.BgRules, O = window.BgOdds, AI = window.BgAI, L = window.BgLevels, C = window.BgCube, HP = window.BgHelper, EX = window.BgExpert;
   const P = window.Profile || null, FX = window.FX || null;
-  const VERSION = 12;
+  const VERSION = 13;
   const KEY = 'backgammon:v1';
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -128,8 +128,14 @@
   function askQuit() {
     closeSheet();
     const g = S.g;
+    if (g && exLost && S.T === exLost) return quitFree();
     if (P && g && !g.recorded && isChal()) P.confirmQuit('g').then(y => { if (y) quitGame(); });
     else quitGame();
+  }
+  /** The Expert could not go on: leaving, in any way, is not the player's fault and never a loss. */
+  function quitFree() {
+    if (P && !S.g.recorded) { try { P.cancel('g'); } catch (e) { /* ignore */ } }
+    S.g.recorded = true; quitGame();
   }
   function beginMove() {
     const st = S.g.st;
@@ -196,11 +202,12 @@
      can't be loaded or breaks, the game waits and says so: no other level ever plays under its name. */
   const isExpert = () => S.setup.mode === 'computer' && S.setup.level === L.EXPERT;
   const cubeOn = () => !!S.setup.cube && !isExpert();   // our cube judgement has not been measured with the Expert
+  let exLost = null;                                // the turn it failed on, until it has played it
   function expertPlay(T) {
     const my = gen, here = () => my === gen && S.T === T;
     const slow = setTimeout(() => { if (here() && !EX.ready()) toast('Loading Expert…'); }, 1500);
-    EX.choose(T.start, T.side, T.dice[0], T.dice[1]).then(p => { clearTimeout(slow); if (here()) showPlay(p); },
-      () => { clearTimeout(slow); if (here()) expertFailed(() => { if (here()) expertPlay(T); }); });
+    EX.choose(T.start, T.side, T.dice[0], T.dice[1]).then(p => { clearTimeout(slow); if (here()) { exLost = null; showPlay(p); } },
+      () => { clearTimeout(slow); if (here()) exLost = T; if (here()) expertFailed(() => { if (here()) expertPlay(T); }); });
   }
   let exWait = 0;                                   // the newest wait for a game against the Expert
   function startWhenLoaded() {
@@ -218,9 +225,7 @@
   function expertSheet(again) {                     // its two buttons
     const go = exRetry; exRetry = null; closeSheet();
     if (again) { if (go) go(); return; }
-    if (!S.g) return;
-    if (P && !S.g.recorded) { try { P.cancel('g'); } catch (e) { /* ignore */ } }   // not the player's fault: never a loss
-    S.g.recorded = true; quitGame();
+    if (S.g) quitFree();
   }
   function showPlay(play) {
     const steps = play ? play.steps : [];

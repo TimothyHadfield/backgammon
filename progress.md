@@ -2,7 +2,10 @@
 
 ## START HERE
 - **Live:** https://timothyhadfield.github.io/backgammon/ · repo `TimothyHadfield/backgammon` · Pages from `main` root (legacy build, no workflow).
-- **2027-01-02, v12 (branch `expert-level`, NOT live until merged): a fifth level, "Expert", above Hard.** It is wildbg
+- **2027-01-02, v13:** while the Expert can't load, leaving the game is never a loss, also from the menu, after putting the
+  message away or after a reload (`exLost`, `quitFree()` in `js/app.js`; before, a challenge game counted as lost). Reasoned,
+  not tested: after a site update the Expert may need one more visit with internet before it works offline again.
+- **2027-01-02, v12: a fifth level, "Expert", above Hard.** It is wildbg
   (`docs/wildbg-plan.md`, "On the site"), 67.6% against Hard over 40,000 games. Loaded (5.3 MB) only when picked; then kept
   for offline play until the next build. If it can't load, the page says so and waits. Beginner to Hard, the hints, the
   Study tab and the cube are unchanged. Level id 6, because 5 is the unused 2-ply search of `ai.js`. The doubling cube is
