@@ -18,17 +18,26 @@ const MUTANTS = [
   ['rules.js', 'lower opening die starts', 'st.turn = a > b ? 0 : 1;', 'st.turn = a < b ? 0 : 1;'],
   ['odds.js', 'non-doubles counted once', 'by[i] += r.n;', 'by[i] += 1;'],
   ['odds.js', 'entry chance not squared', 'n: 36 - (6 - open) * (6 - open)', 'n: 36 - (6 - open)'],
+  ['expert.js', 'the board is not turned for the other side', 'op[25 - i];\n    w[25]', 'op[i];\n    w[25]'],
+  ['expert.js', 'their checkers on the bar are not told', 'w[0] = -op[25]', 'w[0] = 0'],
+  ['expert.js', 'an illegal answer is played as some other move', "if (!play) throw new Error('expert: its play is not legal here');", 'if (!play) return R.legalPlays(pos, side, d1, d2)[0];'],
+  ['expert.js', 'after a failed load it never tries again', 'w = null; loading = null; ready = false; waiting.clear();', 'w = null; ready = false; waiting.clear();'],
+  ['expert.js', 'it is told more than its roll', 'd: [d1, d2] }', 'd: [d1, d2], next: [1, 2] }'],
+  ['expert.js', 'it is told another roll', 'd: [d1, d2] }', 'd: [d2, d2] }'],
+  ['expert.js', 'a stalled download waits for ever', "fail(new Error('expert: no answer')), ms)", '{}, ms)'],
+  ['expert.js', 'a slow download counts as stalled', 'if (x) x.arm(); return;', 'return;'],
   ['odds.js', 'race forgets who is on roll', 'phi((b - a + 4) /', 'phi((b - a) /'],
 ];
 let caught = 0;
-for (const [file, name, from, to] of MUTANTS) {
+for (const [file, name, from, to] of [['expert.js', 'nothing broken', '', ''], ...MUTANTS]) {
   for (const f of fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js'))) fs.copyFileSync(path.join(root, 'js', f), path.join(tmp, f));
-  const src = fs.readFileSync(path.join(tmp, file), 'utf8');
-  if (src.split(from).length !== 2) { console.log('SKIPPED (text not found once): ' + name); continue; }
+  const src = fs.readFileSync(path.join(tmp, file), 'utf8').replace(/\r\n/g, '\n');
+  if (from && src.split(from).length !== 2) { console.log('SKIPPED (text not found once): ' + name); continue; }
   fs.writeFileSync(path.join(tmp, file), src.replace(from, to));
-  const env = Object.assign({}, process.env, { BG_RULES: path.join(tmp, 'rules.js'), BG_ODDS: path.join(tmp, 'odds.js') });
-  const r = cp.spawnSync(process.execPath, ['--test', '--test-name-pattern', '^(?!Kleinman)', path.join(root, 'tests', file === 'rules.js' ? 'rules.test.js' : 'odds.test.js')], { env, encoding: 'utf8' });
+  const env = Object.assign({}, process.env, { BG_RULES: path.join(tmp, 'rules.js'), BG_ODDS: path.join(tmp, 'odds.js'), BG_EXPERT: path.join(tmp, 'expert.js') });
+  const r = cp.spawnSync(process.execPath, ['--test', '--test-name-pattern', '^(?!Kleinman)', path.join(root, 'tests', file.replace('.js', '.test.js'))], { env, encoding: 'utf8' });
   const failed = r.status !== 0;
+  if (!from) { if (failed) { console.log('the tests fail with nothing broken'); process.exit(1); } continue; }
   if (failed) caught++;
   console.log((failed ? 'caught  ' : 'MISSED  ') + file + ': ' + name);
 }

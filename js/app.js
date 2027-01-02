@@ -101,7 +101,7 @@
   }
   function startGame() {
     stopTimers();
-    const o = openRoll(R.newGame({ cube: !!S.setup.cube, match: { to: S.setup.to || 0, score: [0, 0], crawford: false } }));
+    const o = openRoll(R.newGame({ cube: cubeOn(), match: { to: S.setup.to || 0, score: [0, 0], crawford: false } }));
     S.g = { id: Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), st: o.st, mode: S.setup.mode, level: S.setup.level,
       misses: [], rev: [], log: [], n: 0, games: 0, lossSum: 0, lossN: 0, first: o.st.turn, recorded: false };
     S.last = null; S.sel = null; S.fly = [];
@@ -195,6 +195,7 @@
   /* The Expert (js/expert.js) is fetched when it is picked. It is asked only here, once its roll is on the board. If it
      can't be loaded or breaks, the game waits and says so: no other level ever plays under its name. */
   const isExpert = () => S.setup.mode === 'computer' && S.setup.level === L.EXPERT;
+  const cubeOn = () => !!S.setup.cube && !isExpert();   // our cube judgement has not been measured with the Expert
   function expertPlay(T) {
     const my = gen, here = () => my === gen && S.T === T;
     const slow = setTimeout(() => { if (here() && !EX.ready()) toast('Loading Expert…'); }, 1500);
@@ -216,7 +217,10 @@
   }
   function expertSheet(again) {                     // its two buttons
     const go = exRetry; exRetry = null; closeSheet();
-    if (again) { if (go) go(); } else if (S.g) askQuit();
+    if (again) { if (go) go(); return; }
+    if (!S.g) return;
+    if (P && !S.g.recorded) { try { P.cancel('g'); } catch (e) { /* ignore */ } }   // not the player's fault: never a loss
+    S.g.recorded = true; quitGame();
   }
   function showPlay(play) {
     const steps = play ? play.steps : [];
@@ -543,7 +547,7 @@
       <div class="panel"><span class="label">Play against</span><div class="seg"><button data-mode="computer" aria-pressed="${comp}">Computer</button><button data-mode="two" aria-pressed="${s.mode === 'two'}">Two players<small>same screen</small></button></div>
       ${comp ? `<span class="label">Level</span><div class="seg lv">${L.LEVELS.map(l => `<button data-level="${l.id}" aria-pressed="${s.level === l.id}">${esc(l.name)}</button>`).join('')}</div><div class="small muted">${esc(L.byId(s.level).note)}. ${esc(measuredLine(s.level))}</div>` : ''}
       <span class="label">Play to</span><div class="seg sm">${[[0, 'One game'], [3, '3 points'], [5, '5 points'], [7, '7 points']].map(x => `<button data-to="${x[0]}" aria-pressed="${(s.to || 0) === x[0]}">${x[1]}</button>`).join('')}</div>
-      <div class="setrow tight"><div class="grow"><b style="display:inline">Doubling cube</b> <button class="q" data-help="cube" aria-label="How the cube works here">?</button></div><label class="switch"><input type="checkbox" data-setup="cube"${s.cube ? ' checked' : ''}><span></span></label></div>
+      <div class="setrow tight"><div class="grow"><b style="display:inline">Doubling cube</b> <button class="q" data-help="cube" aria-label="How the cube works here">?</button>${isExpert() ? ' <span class="small muted">Not with Expert</span>' : ''}</div><label class="switch"><input type="checkbox" data-setup="cube"${cubeOn() ? ' checked' : ''}${isExpert() ? ' disabled' : ''}><span></span></label></div>
       </div>${P && comp ? P.challengeHTML() : ''}<button class="btn primary" data-act="start">Play</button>
       <div class="row" style="justify-content:center">${P ? meBtn() : ''}<button class="btn small ghost" data-go="table">Real-table helper</button></div></div>`;
   }
@@ -666,7 +670,7 @@
   const HELP = {
     odds: 'Counted from the rules, not a rule-of-thumb table. <b>Hit risk</b> and the red number on a blot: how many of the other side\'s 36 rolls have a legal play that hits it. <b>Enter</b>: rolls that bring a checker in from the bar. <b>Race</b> (only once the sides can no longer touch): your chance to win by Kleinman\'s pip-count formula, an estimate.',
     strength: 'Each pair played whole games from the opening roll with no cube, every set of dice played twice with the sides swapped. "Stronger wins" is the share of games, ± the 95% range. Points count a gammon as 2 and a backgammon as 3.',
-    cube: 'The cube starts in the middle. Before rolling you may double the stake; the other side takes (plays on for twice the points and owns the cube) or drops (loses the current stake). In a match, the Crawford game (the first game after someone gets to one point from winning) has no doubling.<br><br><b>How the computer decides.</b> It averages its best play over the 21 rolls using Medium\'s evaluation. It doubles at a 68% chance to win (72% to redouble) unless it expects more than a full point by playing on for a gammon. It takes when its expected result is no worse than −0.55 points in a pure race, −0.95 while the sides still touch. Every level uses this same judgement. It has no match score table: in a match it only knows not to double when the cube cannot help, to double at once when you need one point after the Crawford game, and to take when dropping would lose the match.',
+    cube: 'The cube starts in the middle. Before rolling you may double the stake; the other side takes (plays on for twice the points and owns the cube) or drops (loses the current stake). In a match, the Crawford game (the first game after someone gets to one point from winning) has no doubling.<br><br><b>How the computer decides.</b> It averages its best play over the 21 rolls using Medium\'s evaluation. It doubles at a 68% chance to win (72% to redouble) unless it expects more than a full point by playing on for a gammon. It takes when its expected result is no worse than −0.55 points in a pure race, −0.95 while the sides still touch. Every level but Expert uses this same judgement. It has no match score table: in a match it only knows not to double when the cube cannot help, to double at once when you need one point after the Crawford game, and to take when dropping would lose the match.',
     table: 'For a game on a real board: copy the position by tapping, pick who is about to roll. <b>Pips</b>: each side\'s count. <b>Blot</b>: how many of the 36 rolls give the side on roll a legal play that hits it (the red number on the board). <b>Race</b>: once the sides have passed each other, the chance by Kleinman\'s formula from the two pip counts, an estimate (it ignores how the checkers are spread).',
     score: 'Tap who won each game and how: single 1, gammon 2, backgammon 3, times the cube. The cube goes back to 1 after every game. The first game after someone gets to one point from the match is the Crawford game: no doubling in it. Nothing here plays the game: it only keeps the score.',
     study: 'The cost of a move is how much lower Hard rated the position you chose than the one it liked best, in points. Hard is this site\'s second-best computer, so treat a small number as a matter of taste and a big one as worth a look.',

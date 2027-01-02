@@ -45,6 +45,12 @@ test('a failed load is an error, and the next try starts afresh', async () => {
   assert.equal(x.ready, true);
   assert.equal(p.log.filter(m => m === 'made').length, 2);
 });
+test('loading: silence is an error, a slow download that goes on is not', async () => {
+  const p = pretend(() => null), x = EX.create(p.start, 60);
+  await assert.rejects(x.load(), /no answer/); assert.equal(x.ready, false); assert.equal(p.log.at(-1), 'stopped');
+  let w; const slow = EX.create(() => { w = { terminate() {}, postMessage(m) { let n = 0; const t = setInterval(() => { if (n++ < 8) w.onmessage({ data: { id: m.id, more: true } }); else { clearInterval(t); w.onmessage({ data: { id: m.id, files: [] } }); } }, 20); } }; return w; }, 90);
+  await slow.load(); assert.equal(slow.ready, true);
+});
 test('a roll that cannot be played needs no program', async () => {
   const none = sheet.find(r => !r.a), p = pretend(() => null);
   assert.ok(none);
@@ -63,8 +69,9 @@ test('the files are the measured program, with its notices', () => {
   const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, f))).digest('hex');
   const sums = Object.fromEntries(fs.readFileSync(path.join(dir, 'SHA256SUMS'), 'utf8').trim().split(/\r?\n/).map(l => l.split(/\s+/).reverse()));
   const want = JSON.parse(fs.readFileSync(path.join(__dirname, 'wildbg-run.json'), 'utf8')).sha256['strong-raw'];
+  assert.deepEqual(Object.keys(sums).sort(), fs.readdirSync(dir).filter(f => f !== 'SHA256SUMS').sort(), 'the list names every file here and no other');
+  for (const f in sums) assert.equal(sha(f), sums[f], f);
   assert.equal(sha('wildbg_wasm_bg.wasm'), want);
-  assert.equal(sha('wildbg_wasm.js'), sums['wildbg_wasm.js']);
   assert.ok(fs.readFileSync(path.join(__dirname, '../js/expert-worker.js'), 'utf8').includes(`FILES = '${want.slice(0, 8)}'`));
   assert.match(fs.readFileSync(path.join(__dirname, '../NOTICE'), 'utf8'), /Copyright \(c\) 2023 Carsten Wenderdel/);
 });

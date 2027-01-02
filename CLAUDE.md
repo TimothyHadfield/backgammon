@@ -21,7 +21,7 @@ Traditional backgammon against measured computers, with the real odds shown whil
   change to `ai.js`: `node tests/arena.mjs` (see its header), then copy the result into `MEASURED` in `js/levels.js`.
 - Tests: `node --test tests/rules.test.js tests/odds.test.js tests/ai.test.js tests/cube.test.js tests/helper.test.js
   tests/expert.test.js` (61 tests, ~20 s), `node tests/expert-ui.mjs <shots dir>` (the Expert in a real page), or all of
-  them on GitHub: push to the branch `expert-check`. And `node tools/mutants.js` (breaks the rules and odds 15 ways and checks a test notices each).
+  them on GitHub: push to the branch `expert-check`. And `node tools/mutants.js` (breaks the rules, odds and `expert.js` 23 ways and checks a test notices each).
   Browser checks (serve the folder first, take a browser slot): `node tests/challenge-ui.mjs <url> <shots dir>`
   (challenge games + one whole game by clicks), `node tools/pwa-check.mjs` (reads `tests/pwa-check.json`), and
   `tests/drive.js` through phone-view. Rules and sources: `docs/rules-check.md`. Strength and cube: `docs/ai-strength.md`.

@@ -12,7 +12,8 @@
 })(typeof self !== 'undefined' ? self : this, function (R) {
   'use strict';
   const MOVE_MS = 15000;                            // no answer after this long = broken (a move takes a few ms)
-  const WORKER = 'js/expert-worker.js?v=1';
+  const QUIET_MS = 20000;                           // loading: not a byte for this long = broken (a slow download may take its time)
+  const WORKER = 'js/expert-worker.js?v=2';
 
   function toWild(pos, side) {
     const me = pos.p[side], op = pos.p[1 - side], w = new Array(26);
@@ -36,7 +37,7 @@
   }
 
   /** start() makes the worker (tests hand in a pretend one). */
-  function create(start) {
+  function create(start, quiet) {
     let w = null, loading = null, ready = false, seq = 0;
     const waiting = new Map();
     function fail(err) {                            // everything waiting fails; the next load() starts afresh
@@ -48,7 +49,8 @@
     function ask(msg, ms) {
       return new Promise((res, rej) => {
         const id = ++seq;
-        waiting.set(id, { res, rej, timer: ms ? setTimeout(() => fail(new Error('expert: no answer')), ms) : 0 });
+        const x = { res, rej, arm() { clearTimeout(x.timer); x.timer = setTimeout(() => fail(new Error('expert: no answer')), ms); } };
+        x.arm(); waiting.set(id, x);
         w.postMessage(Object.assign({ id }, msg));
       });
     }
@@ -59,11 +61,12 @@
         w.onmessage = e => {
           const d = e.data || {}, x = waiting.get(d.id);
           if (d.error) return fail(new Error(d.error));
+          if (d.more) { if (x) x.arm(); return; }                // still loading
           if (x) { waiting.delete(d.id); clearTimeout(x.timer); x.res(d); }
         };
         w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail(new Error('expert: ' + (e && e.message || 'worker'))); };
       } catch (e) { w = null; return Promise.reject(e); }
-      loading = ask({ load: true }).then(d => { ready = true; return d; });
+      loading = ask({ load: true }, quiet || QUIET_MS).then(d => { ready = true; return d; });
       return loading;
     }
     /** One of R.legalPlays(pos, side, d1, d2), or null when the roll cannot be played. */

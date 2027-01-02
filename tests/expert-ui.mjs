@@ -61,13 +61,16 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   const shot = async n => { if (shots) await p.screenshot({ path: join(shots, `bg-${n}-${name}.png`) }); };
   const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.seg button')].every(x => x.scrollWidth <= x.clientWidth + 1));
   await c.addInitScript(spy);
-  await c.addInitScript(() => { if (!localStorage.getItem('backgammon:v1')) localStorage.setItem('backgammon:v1', JSON.stringify({ v: 1, set: { odds: true, anim: false }, setup: { mode: 'computer', level: 4, to: 0, cube: false } })); });
+  await c.addInitScript(() => { if (!localStorage.getItem('backgammon:v1')) localStorage.setItem('backgammon:v1', JSON.stringify({ v: 1, set: { odds: true, anim: false }, setup: { mode: 'computer', level: 4, to: 0, cube: true } })); });
   await p.goto(URL_); await p.waitForSelector('[data-act=start]');
   await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(2500);
   ok(`${name}: nothing of the program is fetched before the level is picked`, !files().length, files());
   // 5 first: it can't load
   noProgram = true;
   await p.click('[data-level="6"]'); await p.waitForTimeout(600); await shot('setup'); ok(`${name}: the level row fits`, await fits());
+  const cube = () => p.evaluate(() => { const x = document.querySelector('[data-setup=cube]'), t = x.closest('.setrow').textContent; return { on: x.checked, off: x.disabled, says: /Not with Expert/.test(t) }; });
+  const withX = await cube(); await p.click('[data-level="4"]'); const withHard = await cube(); await p.click('[data-level="6"]');
+  ok(`${name}: a cube left on in the setup is not offered with Expert, and is back with Hard`, !withX.on && withX.off && withX.says && withHard.on && !withHard.off && !withHard.says, { withX, withHard });
   if (name === 'phone') { await p.setViewportSize({ width: 320, height: 568 }); await p.waitForTimeout(200); ok('the level row fits on a phone 320 wide', await fits()); await p.setViewportSize({ width, height }); await p.waitForTimeout(200); }
   await p.click('[data-act=start]');
   await p.waitForSelector('[data-act=ex-again]'); await p.waitForTimeout(300); await shot('failed');
@@ -79,6 +82,7 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   ok(`${name}: while it loads, the page says so and no game starts`, (await p.textContent('.sheet h3')) === 'Loading Expert' && await p.evaluate(() => !window.__bg.S.g));
   await p.waitForFunction(() => window.__bg.S.g, null, { timeout: 60000 });
   late = 0;
+  ok(`${name}: no cube in a game against Expert`, await p.evaluate(() => !window.__bg.S.g.st.cubeOpt && !document.querySelector('svg.board .cube')));
   ok(`${name}: the program was fetched once it was picked`, files().some(x => x.endsWith('.wasm')), [...new Set(files())]);
   ok(`${name}: twelve Expert moves in a game by clicks`, await play(p, 12, 60000)); await shot('game');
   ok(`${name}: the other player's row names it`, /Expert/.test(await p.textContent('.pl .sub')));
@@ -95,7 +99,7 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
     const slow = await time(); ok(`${name}: page slowed 4 times: longest move under 2 s`, slow.worst < 2000, slow);
     await s.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   }
-  const load = await p.evaluate(async () => { const t = performance.now(); await window.BgExpert.create(() => new Worker('js/expert-worker.js?v=1', { type: 'module' })).load(); return Math.round(performance.now() - t); });
+  const load = await p.evaluate(async () => { const t = performance.now(); await window.BgExpert.create(() => new Worker('js/expert-worker.js?v=2', { type: 'module' })).load(); return Math.round(performance.now() - t); });
   console.log(`     ${name}: load from this computer ${load} ms`);
   // 4. no internet
   await p.waitForTimeout(1500); down = true;
@@ -114,6 +118,17 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   ok(`${name}: put away, the message stays and can be tapped`, /Tap to try again/.test(await p.textContent('.toast').catch(() => '')));
   noProgram = false; await p.click('.toast');
   ok(`${name}: trying again goes on with the same game`, await play(p, 2, 40000));
+  // a challenge game the Expert can't go on with is not the player's loss
+  const forget = () => p.evaluate(async () => { for (const k of await caches.keys()) { const x = await caches.open(k); for (const r of await x.keys()) if (/wildbg/.test(r.url)) await x.delete(r); } });
+  if (!(await p.$('[data-act=setup]'))) await p.click('[data-act=menu]');
+  await p.click('[data-act=setup]');
+  await p.waitForSelector('.pf-chal:visible'); await p.evaluate(() => window.Profile.setChallenge(true)); await p.click('[data-act=start]');
+  await p.waitForFunction(() => window.__bg.S.g && window.Profile.isChallenge('g'));
+  const losses = () => p.evaluate(() => window.Profile.stats().losses), had = await losses();
+  await p.waitForTimeout(500); await forget(); noProgram = true; await p.reload(); await p.waitForFunction(() => window.__bg && window.__bg.S.g);
+  for (let i = 0; i < 400 && !(await p.$('[data-act=ex-other]')); i++) { await step(p); await p.waitForTimeout(60); }
+  const chal = await p.evaluate(() => window.Profile.isChallenge('g')); await p.click('[data-act=ex-other]'); await p.waitForTimeout(700);
+  ok(`${name}: in a challenge game "another level" is free: no question, no loss`, chal && !(await p.$('.pf-dlg')) && await p.evaluate(() => !window.__bg.S.g && !window.Profile.openGame('g') && !window.Profile.log().some(g => g.c && g.r === 'a')) && await losses() === had, { chal, had, now: await losses() });
   ok(`${name}: fits, no page errors`, await fits() && !errs.length, errs);
   await b.close();
 }

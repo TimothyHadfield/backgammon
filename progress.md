@@ -5,8 +5,8 @@
 - **2027-01-02, v12 (branch `expert-level`, NOT live until merged): a fifth level, "Expert", above Hard.** It is wildbg
   (`docs/wildbg-plan.md`, "On the site"), 67.6% against Hard over 40,000 games. Loaded (5.3 MB) only when picked; then kept
   for offline play until the next build. If it can't load, the page says so and waits. Beginner to Hard, the hints, the
-  Study tab and the cube are unchanged. Level id 6, because 5 is the unused 2-ply search of `ai.js`. The cube exists here
-  (off by default) and `js/cube.js` decides it for every level, Expert too; not measured with Expert's play.
+  Study tab and the cube are unchanged. Level id 6, because 5 is the unused 2-ply search of `ai.js`. The doubling cube is
+  greyed out with Expert for now: `js/cube.js` was never measured with its play.
   Wording that had to change: the Study "?" no longer calls Hard the best computer. Checks: `expert-check.yml`.
 - **2027-01-01, v11:** kits only, files swapped: profile 2.5.2, fx 1.0.4. Nothing in the game changed.
 - **2026-12-30, v8:** profile kit 2.4.2, files swapped only (games between friends aren't wired here, so that part stays off).

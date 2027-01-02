@@ -19,7 +19,7 @@ for (const engine of process.argv[2] ? [process.argv[2]] : ['webkit', 'chromium'
   p.setDefaultTimeout(120000); await p.goto(`http://localhost:${server.address().port}/`, { timeout: 120000 }); await p.waitForFunction(() => window.BgExpert); await p.waitForTimeout(3000);
   const t = await p.evaluate(async rows => {
     const loop = await new Promise(ok => { const w = new Worker(URL.createObjectURL(new Blob(['const t=performance.now();let x=1;for(let i=0;i<3e8;i++)x=(Math.imul(x,31)+i)|0;postMessage([performance.now()-t,x])']))); w.onmessage = e => ok(Math.round(e.data[0])); });
-    const x = BgExpert.create(() => new Worker('js/expert-worker.js?v=1', { type: 'module' })), t0 = performance.now(); await x.load(); const load = Math.round(performance.now() - t0), ms = [];
+    const x = BgExpert.create(() => new Worker('js/expert-worker.js?v=2', { type: 'module' })), t0 = performance.now(); await x.load(); const load = Math.round(performance.now() - t0), ms = [];
     for (const r of rows) { const q = r.k.split('|').map(s => s.split(',').map(Number)), t = performance.now(); await x.choose({ p: q }, r.s, r.d[0], r.d[1]); ms.push(performance.now() - t); }
     return { loop, load, moves: ms.length, first: Math.round(ms[0]), mean: +(ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(1), worst: Math.round(Math.max(...ms)) };
   }, rows);

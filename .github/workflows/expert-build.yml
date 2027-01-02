@@ -54,7 +54,7 @@ jobs:
         run: |
           cp pkg/wildbg_wasm.js pkg/wildbg_wasm_bg.wasm out/
           cp "$RUNNER_TEMP/src/LICENSE-MIT" out/LICENSE-wildbg
-          (cd out && sha256sum * | tee SHA256SUMS)
+          (cd out && sha256sum LICENSE-wildbg wildbg_wasm.js wildbg_wasm_bg.wasm | tee SHA256SUMS)
           test "$(sha256sum out/wildbg_wasm_bg.wasm | cut -d' ' -f1)" = "$(jq -r '.sha256["strong-raw"]' tests/wildbg-run.json)"
       - name: The measured player's moves on fixed positions
         run: |
