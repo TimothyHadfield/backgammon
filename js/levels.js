@@ -12,21 +12,25 @@
     { id: 2, name: 'Easy', note: 'Counts pips and blots' },
     { id: 3, name: 'Medium', note: 'Full evaluation, no look-ahead' },
     { id: 4, name: 'Hard', note: 'Looks at your next roll' },
+    { id: 6, name: 'Expert', note: 'Trained neural network' },
   ];
-  // There is no level 5 on the page: the 2-ply search (id 5 in js/ai.js CFG) was measured against Hard and did
-  // not prove stronger (EXPERIMENTAL below), so it is not offered as "Expert". See docs/ai-strength.md.
+  // Expert is not in js/ai.js: it is the program behind js/expert.js. There is no level 5 on the page: that number is
+  // the 2-ply search of js/ai.js CFG, measured against Hard and not proven stronger (EXPERIMENTAL below).
+  const EXPERT = 6;
   const byId = id => LEVELS.find(l => l.id === id) || LEVELS[2];
   /* score = the LOWER level's share of games won; ci = half-width of its 95% interval; ppg = the higher level's
      net points per game (gammon 2, backgammon 3, no cube). Run 2026-12-15 on the laptop,
      `node tests/arena.mjs <a> <b> <games> 1`. */
   const MEASURED = {
-    date: '2026-12-15',
-    gamesPerPair: { '1v2': 4000, '2v3': 4000, '1v3': 2000, '3v4': 600 },
+    date: '2026-12-15, Expert 2027-01-02',
+    gamesPerPair: { '1v2': 4000, '2v3': 4000, '1v3': 2000, '3v4': 600, '4v6': 40000 },
     pairs: {
       '1v2': { games: 4000, w: 465, l: 3535, score: 0.116, ci: 0.01, ppg: 1.347 },
       '2v3': { games: 4000, w: 893, l: 3107, score: 0.223, ci: 0.013, ppg: 0.777 },
       '1v3': { games: 2000, w: 97, l: 1903, score: 0.049, ci: 0.009, ppg: 1.812 },
       '3v4': { games: 600, w: 257, l: 343, score: 0.428, ci: 0.04, ppg: 0.16 },
+      // tests/wildbg-arena.mjs on GitHub, counted run 53279399719, seed 4127 (docs/wildbg-plan.md)
+      '4v6': { games: 40000, w: 12967, l: 27033, score: 0.324, ci: 0.005, ppg: 0.516 },
     },
   };
   /* Hard (1-ply) against the 2-ply search, seeds 1 and 2 added up: 500 games, Hard won 238 = 47.6%
@@ -43,5 +47,5 @@
     vsNoneHard: { level: 4, games: 300, ppg: 0.313, lo: 0.247, hi: 0.379 },
     vsTaker: { level: 3, games: 4000, ppg: 0.127, lo: 0.092, hi: 0.161 },
   };
-  return { LEVELS, byId, MEASURED, EXPERIMENTAL, CUBE };
+  return { LEVELS, EXPERT, byId, MEASURED, EXPERIMENTAL, CUBE };
 });

@@ -4,9 +4,9 @@
    Shared kits (unchanged copies): profile.js (game log, challenge games, My stats), pwa.js (install, offline, update), fx.js (sound). */
 (function () {
   'use strict';
-  const R = window.BgRules, O = window.BgOdds, AI = window.BgAI, L = window.BgLevels, C = window.BgCube, HP = window.BgHelper;
+  const R = window.BgRules, O = window.BgOdds, AI = window.BgAI, L = window.BgLevels, C = window.BgCube, HP = window.BgHelper, EX = window.BgExpert;
   const P = window.Profile || null, FX = window.FX || null;
-  const VERSION = 11;
+  const VERSION = 12;
   const KEY = 'backgammon:v1';
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,7 +59,7 @@
   const pts = n => n + (n === 1 ? ' point' : ' points');
 
   /* ------------------------------------------------------------------ game log + challenge games (profile kit) */
-  const LK = { 1: 'beginner', 2: 'easy', 3: 'medium', 4: 'hard' };
+  const LK = { 1: 'beginner', 2: 'easy', 3: 'medium', 4: 'hard', 6: 'expert' };
   const isChal = () => !!(P && S.g && P.isChallenge('g'));
   const helpOn = () => S.set.odds && !isChal();           // a challenge game is played without the odds and the hints
   const variantOf = g => (g.st.match.to ? 'match-' + g.st.match.to : 'single') + (g.st.cubeOpt ? '-cube' : '');
@@ -122,6 +122,7 @@
   function quitGame() {
     stopTimers();
     if (P && S.g && !S.g.recorded) { try { P.abandon('g'); } catch (e) { /* ignore */ } }
+    document.querySelectorAll('.toast').forEach(t => t.remove());
     S.g = null; S.T = null; save(); render();
   }
   function askQuit() {
@@ -188,7 +189,36 @@
   }
   function computerPlay() {
     const T = S.T; if (!T) return;
-    const play = AI.choose(T.start, T.side, T.dice[0], T.dice[1], S.g.level, Math.random);
+    if (S.g.level === L.EXPERT) return expertPlay(T);
+    showPlay(AI.choose(T.start, T.side, T.dice[0], T.dice[1], S.g.level, Math.random));
+  }
+  /* The Expert (js/expert.js) is fetched when it is picked. It is asked only here, once its roll is on the board. If it
+     can't be loaded or breaks, the game waits and says so: no other level ever plays under its name. */
+  const isExpert = () => S.setup.mode === 'computer' && S.setup.level === L.EXPERT;
+  function expertPlay(T) {
+    const my = gen, here = () => my === gen && S.T === T;
+    const slow = setTimeout(() => { if (here() && !EX.ready()) toast('Loading Expert…'); }, 1500);
+    EX.choose(T.start, T.side, T.dice[0], T.dice[1]).then(p => { clearTimeout(slow); if (here()) showPlay(p); },
+      () => { clearTimeout(slow); if (here()) expertFailed(() => { if (here()) expertPlay(T); }); });
+  }
+  let exWait = 0;                                   // the newest wait for a game against the Expert
+  function startWhenLoaded() {
+    if (!isExpert() || EX.ready()) return startGame();
+    const my = ++exWait;
+    sheet('<h3>Loading Expert</h3><p class="muted">About 5 MB, the first time.</p><div class="menu-list"><button class="btn" data-act="ex-other">Choose another level</button></div>', () => { exWait++; });
+    EX.load().then(() => { if (my === exWait) { closeSheet(); startGame(); } }, () => { if (my === exWait) expertFailed(startWhenLoaded); });
+  }
+  let exRetry = null;
+  function expertFailed(again) {
+    sheet('<h3>Expert could not load</h3><p class="muted">Check your connection and try again, or play another level.</p><div class="menu-list"><button class="btn primary" data-act="ex-again">Try again</button><button class="btn" data-act="ex-other">Choose another level</button></div>',
+      () => { if (exRetry && S.g && S.g.st.phase !== 'over') toast('Expert could not load. Tap to try again.', exRetry); exRetry = null; });
+    exRetry = again;
+  }
+  function expertSheet(again) {                     // its two buttons
+    const go = exRetry; exRetry = null; closeSheet();
+    if (again) { if (go) go(); } else if (S.g) askQuit();
+  }
+  function showPlay(play) {
     const steps = play ? play.steps : [];
     steps.forEach((s, i) => after(sp(i * 430), () => { stepView(s); render(); }));
     after(sp(steps.length * 430 + (steps.length ? 350 : 900)), commit);
@@ -499,10 +529,11 @@
     if (S.fly.length) after(300, () => { S.fly = []; });
   }
   function measuredLine(id) {
-    const m = L.MEASURED.pairs, up = m[id + 'v' + (id + 1)], down = m[(id - 1) + 'v' + id], nm = i => L.byId(i).name;
+    const at = L.LEVELS.findIndex(l => l.id === id), lo = (L.LEVELS[at - 1] || {}).id, hi = (L.LEVELS[at + 1] || {}).id;
+    const m = L.MEASURED.pairs, up = m[id + 'v' + hi], down = m[lo + 'v' + id], nm = i => L.byId(i).name;
     const bits = [];
-    if (down) bits.push(`beat ${nm(id - 1)} in ${(100 * (1 - down.score)).toFixed(1)}% of ${down.games.toLocaleString('en-US')} games`);
-    if (up) bits.push(`${down ? 'won' : 'Won'} ${(100 * up.score).toFixed(1)}% of ${up.games.toLocaleString('en-US')} against ${nm(id + 1)}`);
+    if (down) bits.push(`beat ${nm(lo)} in ${(100 * (1 - down.score)).toFixed(1)}% of ${down.games.toLocaleString('en-US')} games`);
+    if (up) bits.push(`${down ? 'won' : 'Won'} ${(100 * up.score).toFixed(1)}% of ${up.games.toLocaleString('en-US')} against ${nm(hi)}`);
     return bits.length ? (down ? 'Measured: ' : '') + bits.join(', ') + '.' : '';
   }
   const meBtn = () => `<button class="btn small ghost pf-open" data-me>${P ? P.avatarSVG(P.avatar, 22) : ''}<span>My stats</span></button>`;
@@ -638,7 +669,7 @@
     cube: 'The cube starts in the middle. Before rolling you may double the stake; the other side takes (plays on for twice the points and owns the cube) or drops (loses the current stake). In a match, the Crawford game (the first game after someone gets to one point from winning) has no doubling.<br><br><b>How the computer decides.</b> It averages its best play over the 21 rolls using Medium\'s evaluation. It doubles at a 68% chance to win (72% to redouble) unless it expects more than a full point by playing on for a gammon. It takes when its expected result is no worse than −0.55 points in a pure race, −0.95 while the sides still touch. Every level uses this same judgement. It has no match score table: in a match it only knows not to double when the cube cannot help, to double at once when you need one point after the Crawford game, and to take when dropping would lose the match.',
     table: 'For a game on a real board: copy the position by tapping, pick who is about to roll. <b>Pips</b>: each side\'s count. <b>Blot</b>: how many of the 36 rolls give the side on roll a legal play that hits it (the red number on the board). <b>Race</b>: once the sides have passed each other, the chance by Kleinman\'s formula from the two pip counts, an estimate (it ignores how the checkers are spread).',
     score: 'Tap who won each game and how: single 1, gammon 2, backgammon 3, times the cube. The cube goes back to 1 after every game. The first game after someone gets to one point from the match is the Crawford game: no doubling in it. Nothing here plays the game: it only keeps the score.',
-    study: 'The cost of a move is how much lower Hard rated the position you chose than the one it liked best, in points. Hard is the best of this site\'s four computers; it has not been measured against a reference program, so treat a small number as a matter of taste and a big one as worth a look.',
+    study: 'The cost of a move is how much lower Hard rated the position you chose than the one it liked best, in points. Hard is this site\'s second-best computer, so treat a small number as a matter of taste and a big one as worth a look.',
   };
   const RULES = `<p>Move all 15 of your checkers round to your home board (bottom right, points 1 to 6), then bear them off. First to bear off all 15 wins.</p>
     <p><b>Moving.</b> Roll two dice and move one checker for each die, or one checker twice. Doubles are played four times. You can land on any point that does not hold two or more of the other side's checkers.</p>
@@ -649,9 +680,11 @@
     <p><b>Match and cube (both optional).</b> A match is played to 3, 5 or 7 points. With the doubling cube on, the side about to roll may double the stake; the other side takes or drops. The Crawford game, the first after someone gets to one point from the match, has no doubling.</p>
     <p class="muted small">Tap a checker, then where it goes. The dice are rolled with your browser's secure random numbers; the computer sees only the board and its own roll.</p>`;
   let sheetDone = null;   // the phone's Back closes the sheet (profile kit's backStep)
-  function closeSheet() { const s = $('.sheet-back'); if (s) s.remove(); const p = $('.pop'); if (p) p.remove(); if (sheetDone) { const d = sheetDone; sheetDone = null; d(); } }
-  function sheet(html) {
+  let sheetGone = null;   // what a sheet does when it goes away
+  function closeSheet() { const s = $('.sheet-back'); if (s) s.remove(); const f = sheetGone; sheetGone = null; if (f) f(); const p = $('.pop'); if (p) p.remove(); if (sheetDone) { const d = sheetDone; sheetDone = null; d(); } }
+  function sheet(html, gone) {
     closeSheet();
+    sheetGone = gone || null;
     const d = document.createElement('div');
     d.className = 'sheet-back'; d.innerHTML = `<div class="sheet">${html}</div>`;
     d.addEventListener('click', e => { if (e.target === d) closeSheet(); });
@@ -712,7 +745,7 @@
     if (help) { const h = help.dataset.help; return h === 'rules' ? sheet(`<h3>How to play</h3><div class="scroll">${RULES}</div><button class="btn" data-act="close">Close</button>`) : pop(help, HELP[h]); }
     const hint = t.closest('[data-hint]'); if (hint) return playHint(+hint.dataset.hint);
     const mode = t.closest('[data-mode]'); if (mode) { S.setup.mode = mode.dataset.mode; save(); return render(); }
-    const lvl = t.closest('[data-level]'); if (lvl) { S.setup.level = +lvl.dataset.level; save(); return render(); }
+    const lvl = t.closest('[data-level]'); if (lvl) { S.setup.level = +lvl.dataset.level; save(); render(); if (isExpert()) EX.load().catch(() => {}); return; }
     const to = t.closest('[data-to]'); if (to) { S.setup.to = +to.dataset.to; save(); return render(); }
     // real-table helper
     const tb = S.tb, sk = tb.sk;
@@ -732,7 +765,9 @@
     const act = t.closest('[data-act]');
     if (!act || act.disabled) return;
     switch (act.dataset.act) {
-      case 'start': case 'again': closeSheet(); return startGame();
+      case 'start': case 'again': closeSheet(); return startWhenLoaded();
+      case 'ex-again': return expertSheet(true);
+      case 'ex-other': return expertSheet(false);
       case 'next': closeSheet(); return nextGame();
       case 'setup': return askQuit();
       case 'roll': return doRoll();
@@ -761,7 +796,7 @@
       // ratings from the measured games between the levels (difference = 400·log10(p / (1 − p))), Medium set at 1200
       P.init({
         game: 'backgammon', draws: false,
-        levels: [{ id: 'beginner', name: 'Beginner', rating: 630 }, { id: 'easy', name: 'Easy', rating: 985 }, { id: 'medium', name: 'Medium', rating: 1200 }, { id: 'hard', name: 'Hard', rating: 1250 }],
+        levels: [{ id: 'beginner', name: 'Beginner', rating: 630 }, { id: 'easy', name: 'Easy', rating: 985 }, { id: 'medium', name: 'Medium', rating: 1200 }, { id: 'hard', name: 'Hard', rating: 1250 }, { id: 'expert', name: 'Expert', rating: 1380 }],
         modes: { computer: { name: 'Vs computer' }, two: { name: 'Two players' } },
         log: { scoreName: 'Points', othersName: 'Opponent', roundsName: 'Games', seatTitle: 'Opening roll', seats: { 1: 'You started', 2: 'They started' },
           note: 'Hints and live odds are off in a challenge game. Quitting is a loss.', x: { miss: { name: 'Points given up per move', dp: 3 } } },
@@ -779,6 +814,7 @@
   if (S.g) { logBegin(false); beginMove(); }
   render();
   kick();
+  if (S.g ? S.g.mode === 'computer' && S.g.level === L.EXPERT : isExpert()) EX.load().catch(() => {});
   // the shared install/update kit reloads to a new version only when nothing would be lost
   if (window.PWA) window.PWA.safeToReload = () => !$('.sheet-back') && !$('.pf-panel') && !timers.size && (!S.g || S.g.st.phase === 'over' || S.tab !== 'play') &&
     !(document.activeElement && document.activeElement.closest && document.activeElement.closest('input'));

@@ -3,7 +3,7 @@
      node tools/make-notice.mjs <cargo metadata .json> <wildbg folder> <rust sysroot> <out file>
    Build-time-only libraries are left out. A library without a licence file stops the run unless it names a licence
    whose standard text another library here carries. */
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 const [, , metaFile, src, sysroot, out] = process.argv;
 const meta = JSON.parse(readFileSync(metaFile, 'utf8'));
@@ -17,7 +17,8 @@ const seen = new Set();
   for (const d of nodes.get(id).deps) if (d.dep_kinds.some(k => k.kind === null) && !isMacro(pkgs.get(d.pkg))) walk(d.pkg);
 })(root.id);
 const libs = [...seen].map(id => pkgs.get(id)).filter(p => p.source).sort((a, b) => a.name.localeCompare(b.name));
-const licFiles = dir => readdirSync(dir).filter(f => /^(licen[cs]e|copying|notice|copyright|unlicense)/i.test(f) && !/\.(rs|toml|html)$/i.test(f));
+const licFiles = dir => readdirSync(dir).filter(f => /^(licen[cs]e|copying|notice|copyright|unlicense)/i.test(f) && !/\.(rs|toml|html)$/i.test(f))
+  .flatMap(f => statSync(path.join(dir, f)).isDirectory() ? readdirSync(path.join(dir, f)).map(x => f + '/' + x).filter(x => statSync(path.join(dir, x)).isFile()) : [f]);
 const norm = s => s.replace(/\r/g, '').replace(/[ \t]+$/gm, '').trim();
 // "MIT OR Apache-2.0" means our choice: MIT when it is offered, so only its text (with its copyright line) is needed
 const pick = (p, files) => {
