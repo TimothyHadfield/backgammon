@@ -1,6 +1,7 @@
 /* The "Expert" level: wildbg (see NOTICE), a trained net that scores the position after each legal play. Nothing of it
    is loaded until the level is picked. It runs in js/expert-worker.js and is handed the board and the roll just made,
    nothing else; the play it names must be one of our own legal plays (js/rules.js), anything else counts as a failure.
+   For the doubling cube it is handed the board alone, before anything is rolled.
    It never falls back to another level: a failure is an error the page shows.
 
    Our board:  pos.p[side][i] = that side's checkers on its own point i, [25] = bar, [0] = borne off.
@@ -13,7 +14,7 @@
   'use strict';
   const MOVE_MS = 15000;                            // no answer after this long = broken (a move takes a few ms)
   const QUIET_MS = 20000;                           // loading: not a byte for this long = broken (a slow download may take its time)
-  const WORKER = 'js/expert-worker.js?v=2';
+  const WORKER = 'js/expert-worker.js?v=3';
 
   function toWild(pos, side) {
     const me = pos.p[side], op = pos.p[1 - side], w = new Array(26);
@@ -35,6 +36,20 @@
     if (!play) throw new Error('expert: its play is not legal here');
     return play;
   }
+
+  /* The doubling cube, exactly as measured (docs/expert-cube-plan.md). c = the program's cube_info for the side about to
+     roll, p = its chances. cube_info knows money games with the cube in the middle; a redouble uses its own formula
+     (Janowski, cube two-thirds live) with the cube on the doubler's side: double when the other side's best answer leaves
+     more than keeping the cube. */
+  function cubeSays(c, p) {
+    if (typeof c.should_double !== 'boolean' || typeof c.should_take !== 'boolean' || !(p.win >= 0 && p.win <= 1)) throw new Error('expert: no cube answer');
+    const x = 2 / 3, q = 1 - p.win, w = p.win > 0 ? 1 + (p.win_gammon + p.win_backgammon) / p.win : 0, l = q > 0 ? 1 + (p.lose_gammon + p.lose_backgammon) / q : 0;
+    const keep = p.win * (w + l + 0.5 * x) - l;
+    return { first: c.should_double, re: Math.min(2 * (keep - 0.5 * x), 1) > keep, take: c.should_take };
+  }
+  // the score rules of a match, the same three as in js/cube.js
+  const covered = (m, v, side) => !!(m && m.to) && m.to - m.score[side] <= v;            // the cube already covers what this side needs
+  const onePoint = (m, side) => !!(m && m.to) && m.to - m.score[1 - side] === 1;         // the other side is one point from the match
 
   /** start() makes the worker (tests hand in a pretend one). */
   function create(start, quiet) {
@@ -76,7 +91,21 @@
         try { return match(pos, side, d1, d2, a.best); } catch (e) { fail(e); throw e; }
       });
     }
-    return { load, choose, get ready() { return ready; } };
+    const says = (pos, roller) => load().then(() => ask({ w: toWild(pos, roller), cube: true }, MOVE_MS)).then(a => {
+      try { return cubeSays(a.c, a.p); } catch (e) { fail(e); throw e; }
+    });
+    /** Should `side`, about to roll, double? */
+    function double(st, side) {
+      if (!R.canDouble(st, side) || covered(st.match, st.cube.value, side)) return Promise.resolve(false);
+      if (onePoint(st.match, side)) return Promise.resolve(true);
+      return says(st.pos, side).then(a => st.cube.owner === side ? a.re : a.first);
+    }
+    /** `side` has been doubled: take (true) or drop (false)? */
+    function take(st, side) {
+      if (covered(st.match, st.cube.value, 1 - side)) return Promise.resolve(true);         // dropping loses the match anyway
+      return says(st.pos, 1 - side).then(a => a.take);
+    }
+    return { load, choose, double, take, get ready() { return ready; } };
   }
 
   const page = typeof window !== 'undefined' ? create(() => new Worker(WORKER, { type: 'module' })) : null;
@@ -87,5 +116,5 @@
       d.files = null;
     });
   }
-  return { toWild, fromWild, match, create, load, choose: (...a) => page.choose(...a), ready: () => !!page && page.ready };
+  return { toWild, fromWild, match, create, load, choose: (...a) => page.choose(...a), double: (...a) => page.double(...a), take: (...a) => page.take(...a), ready: () => !!page && page.ready };
 });

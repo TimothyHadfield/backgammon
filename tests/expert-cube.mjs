@@ -3,6 +3,7 @@
      node tests/expert-cube.mjs speed                                  cost and spread of a few uncounted deals
      node tests/expert-cube.mjs play <money|match> <deals> <seed> <shard> <shards> <out.json>
      node tests/expert-cube.mjs sum <z> <shard files...>
+     node tests/expert-cube.mjs sheet <out.json>                       the measured player's decisions, for the tests of the page
    The program in js/expert/ moves the checkers of both sides, as on the site. Its plays don't depend on the cube, so one
    run of dice and plays serves every pair of cube players and both seatings at once: only the cube decisions differ.
    Cube players:
@@ -141,6 +142,23 @@ if (self && self.replace(/\\/g, '/').endsWith('tests/expert-cube.mjs')) {
     for (let k = shard; k < n; k += shards) add(sums, deal(net, kind, seed, k));
     writeFileSync(out, JSON.stringify({ kind, n, seed, shard, shards, seen, sums }));
     console.log(`${kind} shard ${shard} of ${shards} done, ${seen.positions} positions, ${seen.differ} differ`);
+  } else if (mode === 'sheet') {
+    /* Rows from whole games of `wild`: k = checkers, s = side asked, q = question, v / o = cube and owner, m = [to, scores],
+       a = its decision, c = what the program said about the side about to roll: [first double, take, its five chances]. */
+    const net = await program(), rows = [], left = {}, pick = rnd(5), m = PLAYERS.wild;
+    const note = (q, s, side, w, a) => {
+      const roller = q === 'double' ? side : 1 - side, t = s.match, rule = q === 'double' ? dead(t, s.cube.value, side) ? 'dead' : near(t, side) ? 'near' : '' : dead(t, s.cube.value, 1 - side) ? 'dead' : '';
+      const kind = [t.to ? 'match' : 'money', q, q === 'double' && s.cube.owner === side ? 're' : '', a, rule].join(' '); if (left[kind] === undefined) left[kind] = rule ? 15 : 40;
+      if (left[kind] && (a !== (q === 'take') || pick() < 0.3) && (a || q === 'take' || pick() < 0.05)) {
+        left[kind]--; const c = net.cube(s.pos, roller), p = net.chances(s.pos, roller), f = x => +x.toPrecision(9);
+        rows.push({ k: R.posKey(s.pos), s: side, q, v: s.cube.value, o: s.cube.owner, m: [t.to, ...t.score], a, c: [c.should_double, c.should_take, f(p.win), f(p.win_gammon), f(p.win_backgammon), f(p.lose_gammon), f(p.lose_backgammon)] });
+      }
+      return a;
+    };
+    PLAYERS.noted = { double: (s, side, w) => note('double', s, side, w, m.double(s, side, w)), take: (s, side, w) => note('take', s, side, w, m.take(s, side, w)) };
+    for (let k = 0; k < 60; k++) { for (let g = 0; g < 8; g++) deal(net, 'money', 93, k * 8 + g, [['noted', 'ours']]); deal(net, 'match', 94, k, [['noted', 'ours']]); }
+    writeFileSync(v[0], '[\n' + rows.map(r => JSON.stringify(r)).join(',\n') + '\n]\n');
+    const n = {}; rows.forEach(r => { const y = (r.m[0] ? 'match ' : 'money ') + r.q + ' ' + (r.o < 0 ? 'middle ' : 'owned ') + r.a; n[y] = (n[y] || 0) + 1; }); console.log(rows.length + ' decisions', n);
   } else if (mode === 'sum') {
     const z = +v[0], all = {}, parts = v.slice(1).map(f => JSON.parse(readFileSync(f, 'utf8')));
     for (const kind of ['money', 'match']) { const p = parts.filter(q => q.kind === kind); if (!p.length || p.length !== p[0].shards || new Set(p.map(q => q.shard)).size !== p.length || p.some(q => q.seen.differ)) fail(kind + ': parts missing or not clean'); }

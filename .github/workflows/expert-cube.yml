@@ -19,6 +19,9 @@ jobs:
         with: { node-version: 22 }
       - run: node tests/expert-cube.mjs check
       - run: node tests/expert-cube.mjs speed
+      - run: node tests/expert-cube.mjs sheet expert-cube-positions.json
+      - uses: actions/upload-artifact@v4
+        with: { name: sheet, path: expert-cube-positions.json, retention-days: 30 }
   play:
     if: github.ref_name == 'expert-cube-run/counted'
     runs-on: ubuntu-24.04
