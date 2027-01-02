@@ -58,6 +58,26 @@ read-only token. Only text reports come back.
   option, and it has its own judgement, separate from the levels).
 - Each dice sequence is played twice with the sides swapped. Ranges are counted over pairs.
 
+## What using it on the site would take (2027-01-02, nothing built)
+| | download (gzip) | unpacked | worst move, WebKit on a GitHub computer |
+|---|---|---|---|
+| strong raw | 5.3 MB | 15.5 MB | 16 ms |
+| strong look | 5.3 MB | 15.5 MB | 1.7 s (mean 0.16 s) |
+| small raw | 4.1 MB | 14.2 MB | 7 ms |
+| small look | 4.1 MB | 14.2 MB | 0.7 s (mean 0.05 s) |
+
+- **Size** (measured): GitHub Pages does send .wasm files gzipped (checked on Connect Four's solver). Most of the package
+  is not the nets (strong pair: 1.5 MB) but the general library that runs them. Fetch it only when that level is picked,
+  and do not put it in the offline list of `sw.js` for everybody.
+- **Smaller route** (reasoned, not tried): only the 1.5 MB of nets, with a small net runner of our own in JavaScript. It
+  must first be shown to give the same best play as the package on a few thousand positions. Raw play needs no search, so
+  this would be little code.
+- **Speed on an iPhone: NOT measured.** Both browser engines ran all four packages in a Web Worker, with the same best
+  play on all 113 turns. Raw needs no worker; look does (our levels now run on the page itself, in `js/app.js`).
+- **Notices:** the MIT text with "Copyright (c) 2023 Carsten Wenderdel" on the site. The package route also needs the
+  notices of the Rust libraries in it, collected at build time on GitHub; the own-runner route needs only wildbg's.
+- **Cube:** wildbg would only choose checker plays; the site's own cube judgement would stay and is not tested with it.
+
 ## Bars (written before any game)
 Three counted matches against Hard: **strong raw**, **small raw**, **strong look**. A match passes when the lower end of
 its range is above 50% of games **and** above 0 points a game. Because there are three matches, the range used for the bar
