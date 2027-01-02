@@ -22,7 +22,7 @@ const MUTANTS = [
 ];
 let caught = 0;
 for (const [file, name, from, to] of MUTANTS) {
-  for (const f of fs.readdirSync(path.join(root, 'js'))) fs.copyFileSync(path.join(root, 'js', f), path.join(tmp, f));
+  for (const f of fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js'))) fs.copyFileSync(path.join(root, 'js', f), path.join(tmp, f));
   const src = fs.readFileSync(path.join(tmp, file), 'utf8');
   if (src.split(from).length !== 2) { console.log('SKIPPED (text not found once): ' + name); continue; }
   fs.writeFileSync(path.join(tmp, file), src.replace(from, to));

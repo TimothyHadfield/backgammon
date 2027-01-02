@@ -67,6 +67,7 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   // 5 first: it can't load
   noProgram = true;
   await p.click('[data-level="6"]'); await p.waitForTimeout(600); await shot('setup'); ok(`${name}: the level row fits`, await fits());
+  if (name === 'phone') { await p.setViewportSize({ width: 320, height: 568 }); await p.waitForTimeout(200); ok('the level row fits on a phone 320 wide', await fits()); await p.setViewportSize({ width, height }); await p.waitForTimeout(200); }
   await p.click('[data-act=start]');
   await p.waitForSelector('[data-act=ex-again]'); await p.waitForTimeout(300); await shot('failed');
   ok(`${name}: a failed load says so and no game starts`, (await p.textContent('.sheet h3')) === 'Expert could not load' && await p.evaluate(() => !window.__bg.S.g));
