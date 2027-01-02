@@ -6,7 +6,8 @@ Traditional backgammon against measured computers, with the real odds shown whil
 - **No build step.** Plain UMD scripts in `js/` shared by the browser and the node tests:
   `rules.js` (the rules, the only source of truth) · `odds.js` (pip counts, exact shot counts, race chance) ·
   `ai.js` (evaluation + search) · `levels.js` (levels + measured results) · `cube.js` (double / take judgement) ·
-  `helper.js` (real-table helper: position editing, match score sheet) · `app.js` (the page).
+  `helper.js` (real-table helper: position editing, match score sheet) · `expert.js` + `expert-worker.js` (the Expert
+  level: the built program in `js/expert/`, never edited, see `docs/wildbg-plan.md`) · `app.js` (the page).
   Bump together when any file changes: every `?v=N` in `index.html`, `data-version` on the pwa script tag,
   `VERSION` in `js/app.js` and `version.json`.
 - **Shared kits are copies, never edited here:** `js/profile.js` + `css/profile.css` (game log, challenge games, stats;
@@ -18,8 +19,9 @@ Traditional backgammon against measured computers, with the real odds shown whil
   The computer sees only what a player sees (the board and its own roll).
 - Levels play by a fixed search depth, never by time, so they are equally strong on any device. Re-measure after any
   change to `ai.js`: `node tests/arena.mjs` (see its header), then copy the result into `MEASURED` in `js/levels.js`.
-- Tests: `node --test tests/rules.test.js tests/odds.test.js tests/ai.test.js tests/cube.test.js tests/helper.test.js`
-  (53 tests, ~20 s), and `node tools/mutants.js` (breaks the rules and odds 15 ways and checks a test notices each).
+- Tests: `node --test tests/rules.test.js tests/odds.test.js tests/ai.test.js tests/cube.test.js tests/helper.test.js
+  tests/expert.test.js` (61 tests, ~20 s), `node tests/expert-ui.mjs <shots dir>` (the Expert in a real page), or all of
+  them on GitHub: push to the branch `expert-check`. And `node tools/mutants.js` (breaks the rules and odds 15 ways and checks a test notices each).
   Browser checks (serve the folder first, take a browser slot): `node tests/challenge-ui.mjs <url> <shots dir>`
   (challenge games + one whole game by clicks), `node tools/pwa-check.mjs` (reads `tests/pwa-check.json`), and
   `tests/drive.js` through phone-view. Rules and sources: `docs/rules-check.md`. Strength and cube: `docs/ai-strength.md`.

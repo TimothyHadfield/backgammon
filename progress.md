@@ -2,6 +2,12 @@
 
 ## START HERE
 - **Live:** https://timothyhadfield.github.io/backgammon/ · repo `TimothyHadfield/backgammon` · Pages from `main` root (legacy build, no workflow).
+- **2027-01-02, v12 (branch `expert-level`, NOT live until merged): a fifth level, "Expert", above Hard.** It is wildbg
+  (`docs/wildbg-plan.md`, "On the site"), 67.6% against Hard over 40,000 games. Loaded (5.3 MB) only when picked; then kept
+  for offline play until the next build. If it can't load, the page says so and waits. Beginner to Hard, the hints, the
+  Study tab and the cube are unchanged. Level id 6, because 5 is the unused 2-ply search of `ai.js`. The cube exists here
+  (off by default) and `js/cube.js` decides it for every level, Expert too; not measured with Expert's play.
+  Wording that had to change: the Study "?" no longer calls Hard the best computer. Checks: `expert-check.yml`.
 - **2027-01-01, v11:** kits only, files swapped: profile 2.5.2, fx 1.0.4. Nothing in the game changed.
 - **2026-12-30, v8:** profile kit 2.4.2, files swapped only (games between friends aren't wired here, so that part stays off).
 - **2026-12-30, v6 (new-user test):** a message (`toast`) never lies on the buttons: when it would, it sits just above
@@ -78,7 +84,7 @@
 ## Decisions waiting for Tim (defaults are what is live)
 1. Name: "Backgammon Lab" (like Checkers Lab). OK?
 2. You play the light checkers from the bottom and press Roll each turn. Keep, or roll automatically?
-3. Top level is called "Hard" (no "Expert": the deeper search did not measure stronger). Keep four levels?
+3. (Answered 2027-01-02: a fifth level, "Expert", is wildbg.)
 4. Board look: walnut frame, tan surface, brown and cream points. Keep?
 5. Two new tabs are called **Table** (real-table helper) and **Study**. Keep the names?
 6. "Play to" offers One game / 3 / 5 / 7 points. Other lengths wanted?

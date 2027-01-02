@@ -9,9 +9,21 @@ pass**, see "Result". Never push to `wildbg-run/counted` again: that would start
 counts), at most 38 unfinished jobs over all our repos. Nothing heavy on the laptop. wildbg's packages stay on GitHub:
 download only the `report` artifact, never `pkgs`.
 
-1. Next is the choice whether to use it on the site ("What using it on the site would take"). Recommended: **strong raw**,
-   no look-ahead. A new level and its name are Tim's.
-2. Before that: measure its speed on a real iPhone, and decide between the package and our own small net runner.
+1. **Strong raw is built in as the level "Expert"** on branch `expert-level` (the lead's decision, 2027-01-02), see "On the
+   site". Waiting for the audit and the lead's merge.
+2. Still open: its speed on a real iPhone; our own small net runner to shrink the 5.3 MB.
+
+## On the site (branch `expert-level`, 2027-01-02)
+- **Files:** `js/expert/` = the built program, the only outside code in the repo, byte for byte the measured one
+  (`tests/expert.test.js` checks the checksum). `js/expert.js` = board conversion and the page's side; `js/expert-worker.js`
+  = the worker; `NOTICE` = wildbg's licence and those of the 100 Rust libraries in it.
+- **Rebuild:** push to `expert-build` (`expert-build.yml`), download the artifact `expert`: `wildbg_wasm.js`,
+  `wildbg_wasm_bg.wasm`, `LICENSE-wildbg`, `SHA256SUMS` go to `js/expert/`, `NOTICE` to the root, `expert-positions.json` to
+  `tests/`. With a new program also change `FILES` in the worker and measure again.
+- **It gets** the board and the roll already on the board, nothing else. Its play must be one of our legal plays.
+- **Offline:** the addresses are put together in the worker so that `sw.js` doesn't fetch 5 MB for everybody. After the first
+  load the page asks `sw.js` to keep the files. A new build empties that store; with Expert still picked, they are fetched again.
+- **Checks:** push to `expert-check` (`expert-check.yml`): all node tests, mutants, and every page test.
 
 ## Result (counted run 53279399719, measured 2027-01-02, seed 4127, about 5 job-hours)
 | wildbg against our Hard | games | won (95%) | bar range | points a game (95%) | bar |

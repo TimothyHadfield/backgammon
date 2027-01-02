@@ -17,12 +17,13 @@ const pw = createRequire(join(homedir(), '.claude/tools/package.json'))('playwri
 const ROOT = process.env.ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'), shots = process.argv[2];
 const sheet = JSON.parse(readFileSync(join(ROOT, 'tests/expert-positions.json'), 'utf8')).filter(r => r.a);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
-let down = false, noProgram = false, got = [];
+let down = false, noProgram = false, late = 0, got = [];
 const server = createServer(async (q, r) => {
   if (down) return q.socket.destroy();
   let p = decodeURIComponent(q.url.split('?')[0]).replace(/^\/game/, ''); if (p.endsWith('/')) p += 'index.html';
   got.push(p);
   if (noProgram && p.endsWith('.wasm')) { r.writeHead(500); return r.end(); }
+  if (late && p.endsWith('.wasm')) await new Promise(f => setTimeout(f, late));
   try { const d = await readFile(join(ROOT, p)); r.writeHead(200, { 'Content-Type': TYPES[extname(p)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); r.end(d); } catch (e) { r.writeHead(404); r.end(); }
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -73,11 +74,11 @@ for (const [name, engine, width, height] of [['phone', 'webkit', 393, 659], ['la
   ok(`${name}: a failed load says so and no game starts`, (await p.textContent('.sheet h3')) === 'Expert could not load' && await p.evaluate(() => !window.__bg.S.g));
   await p.click('[data-act=ex-other]'); ok(`${name}: "another level" goes back to the levels`, await p.isVisible('[data-level="4"]') && !(await p.$('.sheet')));
   // now it can, a little late: the page shows that it is loading
-  noProgram = false;
-  await p.route('**/*.wasm*', async r => { await new Promise(f => setTimeout(f, 1200)); await r.continue(); }).catch(() => {});
-  await p.click('[data-act=start]'); await p.waitForTimeout(250); await shot('loading');
+  noProgram = false; late = 1500;
+  await p.click('[data-act=start]'); await p.waitForTimeout(500); await shot('loading');
+  ok(`${name}: while it loads, the page says so and no game starts`, (await p.textContent('.sheet h3')) === 'Loading Expert' && await p.evaluate(() => !window.__bg.S.g));
   await p.waitForFunction(() => window.__bg.S.g, null, { timeout: 60000 });
-  await p.unroute('**/*.wasm*').catch(() => {});
+  late = 0;
   ok(`${name}: the program was fetched once it was picked`, files().some(x => x.endsWith('.wasm')), [...new Set(files())]);
   ok(`${name}: twelve Expert moves in a game by clicks`, await play(p, 12, 60000)); await shot('game');
   ok(`${name}: the other player's row names it`, /Expert/.test(await p.textContent('.pl .sub')));
