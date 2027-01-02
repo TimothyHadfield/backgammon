@@ -35,11 +35,11 @@ for (const [file, name, from, to] of [['expert.js', 'nothing broken', '', ''], .
   if (from && src.split(from).length !== 2) { console.log('SKIPPED (text not found once): ' + name); continue; }
   fs.writeFileSync(path.join(tmp, file), src.replace(from, to));
   const env = Object.assign({}, process.env, { BG_RULES: path.join(tmp, 'rules.js'), BG_ODDS: path.join(tmp, 'odds.js'), BG_EXPERT: path.join(tmp, 'expert.js') });
-  const r = cp.spawnSync(process.execPath, ['--test', '--test-name-pattern', '^(?!Kleinman)', path.join(root, 'tests', file.replace('.js', '.test.js'))], { env, encoding: 'utf8' });
-  const failed = r.status !== 0;
+  const r = cp.spawnSync(process.execPath, ['--test', '--test-timeout=60000', '--test-name-pattern', '^(?!Kleinman)', path.join(root, 'tests', file.replace('.js', '.test.js'))], { env, encoding: 'utf8', timeout: 150000 });   // a fault that makes a test wait for ever is caught by the time limit
+  const failed = r.status !== 0, late = /timed out after/.test(r.stdout || '') || (r.error && r.error.code === 'ETIMEDOUT');
   if (!from) { if (failed) { console.log('the tests fail with nothing broken'); process.exit(1); } continue; }
   if (failed) caught++;
-  console.log((failed ? 'caught  ' : 'MISSED  ') + file + ': ' + name);
+  console.log((failed ? 'caught  ' : 'MISSED  ') + file + ': ' + name + (late ? '  (time limit)' : ''));
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(caught + ' of ' + MUTANTS.length + ' caught');
