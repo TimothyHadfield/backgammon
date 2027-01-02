@@ -1,0 +1,65 @@
+name: expert build
+# Builds the Expert computer's files (js/expert/) from one pinned wildbg commit. Runs only on pushes to `expert-build`.
+# The program must come out byte for byte as the one that was measured (tests/wildbg-run.json), or the job fails.
+# Download the artifact `expert`, copy it over js/expert/ and NOTICE, and commit. docs/wildbg-plan.md, "On the site".
+on:
+  push:
+    branches: ['expert-build']
+permissions:
+  contents: read
+env:
+  WILDBG: d000b0e3c9b143640636882a657f27e67c89361f
+  NETS: 8c42b06f2ff4868431fc0372b2787e612537317d
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Toolchain
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc --version
+          cargo install wasm-pack --version 0.15.2 --locked
+      - name: Source at one commit, strong nets by checksum, raw play (the same steps as wildbg.yml)
+        run: |
+          git clone -q https://github.com/carsten-wenderdel/wildbg "$RUNNER_TEMP/src"
+          cd "$RUNNER_TEMP/src"
+          git checkout -q "$WILDBG"
+          git show "$NETS:neural-nets/contact.onnx" > neural-nets/contact.onnx
+          git show "$NETS:neural-nets/race.onnx" > neural-nets/race.onnx
+          test "$(git hash-object neural-nets/contact.onnx)" = fe5596b6d38640a92d2e83837ebdd9c872540320
+          test "$(git hash-object neural-nets/race.onnx)" = 09f7db7d7fb678d8837f56afe5dbc1134fccf0b7
+          LIB=crates/wildbg-wasm/src/lib.rs
+          sed -i -e '/^use engine::multiply::MultiPlyEvaluator;$/d' \
+                 -e 's/WildbgApi<MultiPlyEvaluator<CompositeEvaluator>>/WildbgApi<CompositeEvaluator>/' \
+                 -e 's/with_evaluator(MultiPlyEvaluator { evaluator })/with_evaluator(evaluator)/' $LIB
+          ! grep -q MultiPly $LIB
+      - name: Build
+        env:
+          RUSTFLAGS: -C target-feature=+simd128
+        run: |
+          cd "$RUNNER_TEMP/src"
+          wasm-pack build crates/wildbg-wasm --target web --release --out-dir "$GITHUB_WORKSPACE/pkg" -- --locked
+      - name: Notices of wildbg and of every Rust library in the program
+        run: |
+          cd "$RUNNER_TEMP/src"
+          cargo metadata --format-version 1 --locked --filter-platform wasm32-unknown-unknown > "$RUNNER_TEMP/meta.json"
+          node "$GITHUB_WORKSPACE/tools/make-notice.mjs" "$RUNNER_TEMP/meta.json" "$RUNNER_TEMP/src" "$(rustc --print sysroot)" "$GITHUB_WORKSPACE/out/NOTICE"
+      - name: Same program as the measured one
+        run: |
+          cp pkg/wildbg_wasm.js pkg/wildbg_wasm_bg.wasm out/
+          cp "$RUNNER_TEMP/src/LICENSE-MIT" out/LICENSE-wildbg
+          (cd out && sha256sum * | tee SHA256SUMS)
+          test "$(sha256sum out/wildbg_wasm_bg.wasm | cut -d' ' -f1)" = "$(jq -r '.sha256["strong-raw"]' tests/wildbg-run.json)"
+      - name: The measured player's moves on fixed positions
+        run: |
+          node tests/wildbg-arena.mjs check pkg
+          node tests/expert-positions.mjs pkg out/expert-positions.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: expert, path: out, retention-days: 30 }
