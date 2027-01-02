@@ -1,13 +1,22 @@
 # wildbg as our top computer: measure first
 
-## NEXT STEP (paused 2027-01-02 by the manager, a Bank job goes first)
-**State:** bridge, arena, page check and workflow are written; no GitHub run has been started, so wildbg has never been
-built or played. Only checked locally: Hard against itself through the arena gives exactly 50% and 0 points (8 games).
-1. Count unfinished jobs over catan-statistics, dominion and backgammon (at most 18 in all, at most 2 here, 10 job-hours
-   in total for this experiment). On 01-02 it was 14 + 1 + 0.
-2. Start the rehearsal: `git push origin wildbg:wildbg-run/rehearse`. Read the `report` artifact: bridge OK for all four
-   packages, planted mistakes caught, sizes, ms a move, both browsers, pair spread. Fix and push again if it fails.
-3. Write sizes and seed under "The games" below and create `tests/wildbg-run.json`:
+## NEXT STEP (stopped 2027-01-02 for a chat reset)
+**State:** the uncounted rehearsal is playing: run 53275134942, started 08:56 UTC on commit `317d3dd`, branch
+`wildbg-run/rehearse`. All four packages built; the later steps had not been read when this was written. No counted game
+has been played. Locally, only Hard against itself was checked: exactly 50% and 0 points (8 games).
+
+**Limits (manager, 2027-01-02):** at most 8 jobs at once here, 10 job-hours in total for this experiment (the rehearsal
+counts), at most 38 unfinished jobs over all our repos. Nothing heavy on the laptop. wildbg's packages stay on GitHub:
+download only the `report` artifact, never `pkgs`.
+
+1. Read the rehearsal: `gh run view 53275134942 -R TimothyHadfield/backgammon`, then
+   `gh run download 53275134942 -R TimothyHadfield/backgammon -n report -D <scratchpad folder>`. Check: BRIDGE OK for all
+   four packages, planted mistakes caught, the `hard` games exactly 50%, sizes, ms a move, both browsers, pair spread. If
+   it failed: `--log-failed`, fix, commit, `git push origin wildbg:wildbg-run/rehearse` (a new run id).
+2. Split the `counted` job in `.github/workflows/wildbg.yml` into more, shorter jobs: add a `part` to the matrix, shards
+   `4*part` to `4*part+3` of `4*parts`, `max-parallel: 8`, a different artifact name for each part, and one last job that
+   downloads every part and runs `sum` for each match. Not written yet. `play` and `sum` already take any shard count.
+3. From the pair spread and ms a move, write sizes and seed under "The games" below and create `tests/wildbg-run.json`:
    `{"package_run": <rehearsal run id>, "seed": .., "z": 2.394, "pairs": {"strong-raw": .., "small-raw": .., "strong-look": ..},
    "sha256": {same three names: checksum from the report}}`. The seed must not be 900. Commit before any counted game.
 4. `git push origin wildbg:wildbg-run/counted`, once. Read once, write the result here, commit, push, report.
