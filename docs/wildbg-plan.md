@@ -2,8 +2,8 @@
 
 ## NEXT STEP (2027-01-02)
 **State:** the rehearsal (run 53275134942) is read and clean, see "Rehearsal" below. Bar, seed and sizes are fixed in
-`tests/wildbg-run.json`. The counted run is started by pushing that commit to `wildbg-run/counted`, once. Find it with
-`gh run list -R TimothyHadfield/backgammon --branch wildbg-run/counted`.
+`tests/wildbg-run.json`. **The counted run is playing: run 53279399719**, commit `6451f62`, all 8 jobs seen in their Play
+step. Never push to `wildbg-run/counted` again: that would start a second one. Not read yet.
 
 **Limits (manager, 2027-01-02):** at most 8 jobs at once here, 10 job-hours in total for this experiment (the rehearsal
 counts), at most 38 unfinished jobs over all our repos. Nothing heavy on the laptop. wildbg's packages stay on GitHub:
